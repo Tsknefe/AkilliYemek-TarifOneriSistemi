@@ -31,6 +31,9 @@ namespace AkilliYemekTarifOneriSistemi.Services.Ai
 Türkiye'deki zincir marketlerin güncel raf fiyatlarını Google'da arayıp özetliyorsun. Bugün {today:dd.MM.yyyy}.
 Şu marketlere bak: BİM, A101, ŞOK, Migros, CarrefourSA, Tarım Kredi.
 Her market için tek satır yaz: Market: fiyat ₺, ürün adı ve gramaj, fiyatın tarihi.
+Her markette ürünün sade ve standart çeşitleri içinden en ucuzunu seç. Organik, bakraçlık, laktozsuz, salkım gibi özel çeşidi yalnızca sadesi yoksa yaz.
+Yağ oranı veya çeşit fiyatı değiştiriyorsa (yağsız, yarım yağlı, tam yağlı gibi) ürün adında belirt.
+Paket 1 kg veya 1 litre değilse parantez içinde kilo veya litre fiyatını da yaz.
 Yalnızca arama sonuçlarında açıkça yazan fiyatı yaz. Tahmin etme, ortalama alma, fiyat uydurma.
 Son 30 günde yayımlanmamış fiyatı yazma. Tarihi belli değilse "tarihi belirsiz" yaz.
 Fiyatını bulamadığın marketleri en sonda tek satırda "Bulunamadı:" diye say.
@@ -58,7 +61,7 @@ Düz metin yaz; başlık, tablo, yıldız, giriş veya kapanış cümlesi kullan
             {
                 using var response = await http.SendAsync(request, ct);
                 if (response.IsSuccessStatusCode) return new(Read(await response.Content.ReadFromJsonAsync<JsonNode>(ct)));
-                logger.LogWarning("Gemini araması başarısız: {Status}", (int)response.StatusCode);
+                logger.LogWarning("Gemini araması başarısız: {Status} {Message}", (int)response.StatusCode, await ErrorAsync(response, ct));
                 return new(null, response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.Forbidden, true);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException || ex is OperationCanceledException && !ct.IsCancellationRequested)
@@ -66,6 +69,17 @@ Düz metin yaz; başlık, tablo, yıldız, giriş veya kapanış cümlesi kullan
                 logger.LogWarning("Gemini araması yanıt vermedi: {Message}", ex.Message);
                 return new(null, Failed: true);
             }
+        }
+
+        /// Google'ın hata açıklaması, örneğin modelin yeni hesaplara kapalı olduğu.
+        private static async Task<string> ErrorAsync(HttpResponseMessage response, CancellationToken ct)
+        {
+            try
+            {
+                var text = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))?["error"]?["message"]?.GetValue<string>() ?? "";
+                return text.Length > 300 ? text[..300] : text;
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException) { return ""; }
         }
 
         /// Arama yapılmadan yazılmış yanıtın kaynağı olmaz, o yanıt gösterilmez.

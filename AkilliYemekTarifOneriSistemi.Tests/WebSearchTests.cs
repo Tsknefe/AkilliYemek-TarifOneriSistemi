@@ -50,9 +50,11 @@ public class WebSearchTests
     [InlineData(HttpStatusCode.TooManyRequests, true)]
     [InlineData(HttpStatusCode.Forbidden, true)]
     [InlineData(HttpStatusCode.InternalServerError, false)]
-    public async Task Hata_kodu_kullaniciya_dogru_anlatilir(HttpStatusCode status, bool limited)
+    [InlineData(HttpStatusCode.NotFound, false, "{\"error\":{\"message\":\"model yok\"}}")]
+    [InlineData(HttpStatusCode.BadGateway, false, "<html>")]
+    public async Task Hata_kodu_kullaniciya_dogru_anlatilir(HttpStatusCode status, bool limited, string body = "{}")
     {
-        var result = await Search(new Google(status, "{}")).PricesAsync("Süt");
+        var result = await Search(new Google(status, body)).PricesAsync("Süt");
         Assert.Null(result.Answer);
         Assert.Equal(limited, result.Limited);
         Assert.True(result.Failed);
