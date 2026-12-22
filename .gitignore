@@ -425,3 +425,8 @@ frontend/dist-ssr/
 frontend/.env
 frontend/.env.local
 
+
+*.db
+*.db-wal
+*.db-shm
+AkilliYemekTarifOneriSistemi/wwwroot/images/tarif/
