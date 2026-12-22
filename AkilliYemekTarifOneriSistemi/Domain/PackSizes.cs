@@ -1,14 +1,8 @@
 namespace AkilliYemekTarifOneriSistemi.Domain
 {
-    /// Fiyat girerken formu dolduran, marketlerde en sık görülen satış şekli. Kullanıcı değiştirebilir.
+    /// Marketlerde en sık görülen satış şekli. Benzer paketleri karşılaştırmak için kullanılır.
     public static class PackSizes
     {
-        public static readonly (string Unit, string Label)[] Units =
-        {
-            ("tarti", "kg fiyatı (tartıyla)"), ("g", "gram, paket"), ("kg", "kilogram, paket"), ("ml", "mililitre, şişe"), ("l", "litre, şişe"),
-            ("adet", "adet"), ("demet", "demet")
-        };
-
         private static readonly Dictionary<string, (double, string)> Known = new()
         {
             ["Yumurta"] = (15, "adet"), ["Marul"] = (1, "adet"), ["Avokado"] = (1, "adet"), ["Brokoli"] = (1, "tarti"),

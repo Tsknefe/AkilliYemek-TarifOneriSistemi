@@ -92,6 +92,15 @@ builder.Services.AddHttpClient<IHalPriceClient, HalPriceClient>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
 });
 builder.Services.AddScoped<IPriceService, PriceService>();
+builder.Services.Configure<MarketSourceOptions>(config.GetSection("Prices:Market"));
+builder.Services.AddHttpClient<IMarketSource, JsonMarketSource>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(30);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/6.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
+});
+builder.Services.AddSingleton<MarketPriceFeed>();
+builder.Services.AddSingleton<IMarketPriceFeed>(sp => sp.GetRequiredService<MarketPriceFeed>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MarketPriceFeed>());
 
 builder.Services.AddHttpClient("commons", http =>
 {
@@ -111,7 +120,6 @@ builder.Services.AddScoped<IUserFoodService, UserFoodService>();
 builder.Services.AddScoped<IWeeklyPlanService, WeeklyPlanService>();
 builder.Services.AddScoped<ISupportChatService, SupportChatService>();
 builder.Services.AddScoped<IKitchenAssistant, KitchenAssistant>();
-builder.Services.AddScoped<IReceiptReader, ReceiptReader>();
 
 var app = builder.Build();
 RecipeVisual.Initialize(app.Environment.WebRootPath);

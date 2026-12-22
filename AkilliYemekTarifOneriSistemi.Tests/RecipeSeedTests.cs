@@ -2,7 +2,6 @@ using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Data.Seed;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
-using AkilliYemekTarifOneriSistemi.Services.Ai;
 using AkilliYemekTarifOneriSistemi.Services.Implementations;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -103,29 +102,6 @@ public class RecipeSeedTests
         await db.SaveChangesAsync();
         await DemoRecipes.ApplyAsync(db);
         Assert.Equal(64, await db.Recipes.CountAsync());
-    }
-
-    [Fact]
-    public void Fis_satirlari_malzemeyle_eslesir_bilinmeyen_ayrilir()
-    {
-        var items = new[] { "Domates", "Süt", "Kırmızı mercimek" }.Select((n, i) => { var x = new Ingredient { Id = i + 1, Name = n }; x.ApplyCatalog(); return x; }).ToList();
-        var data = new ReceiptData
-        {
-            Market = "Uydurma market",
-            Items = new()
-            {
-                new() { Text = "DOMATES", Ingredient = "domates", Price = 45.9, Amount = 1, Unit = "tarti" },
-                new() { Text = "UHT SÜT 1L", Ingredient = "Süt", Price = 39.5, Amount = 0, Unit = "g" },
-                new() { Text = "ÇAMAŞIR SUYU", Ingredient = "", Price = 60, Amount = 1, Unit = "l" },
-                new() { Text = "SAKIZ", Ingredient = "sakız", Price = 15, Amount = 1, Unit = "adet" },
-                new() { Text = "DOMATES", Ingredient = "Domates", Price = -3, Amount = 1, Unit = "tarti" }
-            }
-        };
-        var result = ReceiptReader.Match(data, items);
-        Assert.Null(result.Market);
-        Assert.Equal(new ReceiptMatch(1, 45.9, 1, "tarti"), result.Items[0]);
-        Assert.Equal(new ReceiptMatch(2, 39.5, 1, "l"), result.Items[1]);
-        Assert.Equal(new[] { "SAKIZ" }, result.Unknown);
     }
 
     [Fact]

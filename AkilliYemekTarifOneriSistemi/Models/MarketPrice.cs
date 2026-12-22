@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AkilliYemekTarifOneriSistemi.Models
 {
-    /// Kullanıcının rafta gördüğü fiyat. Bir kullanıcının aynı market ve malzeme için tek kaydı olur, yenisi eskisinin yerine geçer.
+    /// Kaynaktan çekilen market fiyatı. Her market ve malzeme için tek kayıt olur (UserId "kaynak"), yenisi eskisinin yerine geçer. PackText ürünün marketteki adıdır.
     public class MarketPrice
     {
         public int Id { get; set; }

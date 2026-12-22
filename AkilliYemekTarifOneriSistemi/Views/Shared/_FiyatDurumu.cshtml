@@ -1,0 +1,18 @@
+@model FeedState
+@{
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    string When(DateTime utc)
+    {
+        var t = TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"));
+        var days = (TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).Date - t.Date).Days;
+        return (days <= 0 ? "bugün" : days == 1 ? "dün" : t.ToString("d MMMM", tr)) + " " + t.ToString("HH.mm");
+    }
+}
+@if (Model.Source.Enabled)
+{
+    <p class="tazelik num" role="status" data-tazele="@(Model.Waiting > 0 ? Url.Action("Status", "Prices", new { planId = ViewBag.PlanId }) : null)">
+        @if (Model.Waiting > 0) { <i class="donen" aria-hidden="true"></i><span>Fiyatlar yenileniyor, <b data-kalan>@Model.Waiting</b> malzeme kaldı.</span> }
+        else if (Model.Last is { } last) { <span>Son güncelleme @When(last).</span> }
+        @if (Model.Source.Label.Length > 0) { <span>Kaynak: @if (Model.Source.Link.StartsWith("https://")) { <a href="@Model.Source.Link" rel="noopener">@Model.Source.Label</a> } else { @Model.Source.Label }</span> }
+    </p>
+}

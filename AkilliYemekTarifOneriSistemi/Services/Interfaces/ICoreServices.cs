@@ -56,9 +56,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Interfaces
     {
         Task<List<Offer>> GetOffersAsync(IReadOnlyCollection<int> ingredientIds);
         Task<ShoppingPrices> ForShoppingAsync(IReadOnlyCollection<ShoppingListItem> items);
-        Task<string?> AddAsync(string userId, int ingredientId, string? market, decimal price, double amount, string? unit);
-        Task RemoveAsync(string userId, int id);
-        Task<List<MarketPrice>> HistoryAsync(int ingredientId);
+        Task<List<MarketPrice>> ForItemAsync(int ingredientId);
         Task<Dictionary<int, double>> PerKgAsync(IReadOnlyCollection<Ingredient> ingredients);
     }
 

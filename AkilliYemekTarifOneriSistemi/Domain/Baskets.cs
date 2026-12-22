@@ -25,9 +25,6 @@ namespace AkilliYemekTarifOneriSistemi.Domain
 
     public static class Baskets
     {
-        public static readonly string[] Markets =
-            { "A101", "BİM", "CarrefourSA", "Hakmar", "Migros", "ŞOK", "Tarım Kredi", "Pazar", "Kasap", "Manav", "Diğer" };
-
         /// En çok malzemesi bulunan, eşitlikte en ucuz olan market kümesi.
         public static Basket? Best(IReadOnlyCollection<Need> needs, IReadOnlyCollection<Offer> offers, int maxMarkets)
         {

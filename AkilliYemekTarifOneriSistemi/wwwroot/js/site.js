@@ -121,26 +121,20 @@
     });
   });
 
-  // Fiyat girişi: listede arama, dolu satır sayısı, fiş seçilince gönderme.
-  const rows = $$("[data-satir]");
-  if (rows.length) {
-    $("[data-satir-ara]").addEventListener("input", e => {
-      const q = fold(e.target.value.trim());
-      rows.forEach(r => r.hidden = q && !fold(r.dataset.satir).includes(q));
-      $$("[data-reyon]").forEach(h => { let n = h.nextElementSibling, any = false; while (n?.matches("[data-satir]")) { any ||= !n.hidden; n = n.nextElementSibling; } h.hidden = !any; });
-    });
-    const count = () => { const n = rows.filter(r => $('[name$=".Price"]', r).value.trim()).length; $("[data-dolu]").textContent = n ? `${n} fiyat yazıldı` : ""; };
-    $(".giris").addEventListener("input", count);
-    $(".giris").addEventListener("keydown", e => {
-      if (e.key !== "Enter" || !e.target.name?.endsWith(".Price")) return;
-      e.preventDefault();
-      const open = rows.filter(r => !r.hidden), next = open[open.indexOf(e.target.closest("[data-satir]")) + 1];
-      next && $('[name$=".Price"]', next).focus();
-    });
-    count();
+  // Fiyatlar arkada yenilenirken kalan sayıyı gösterir, bitince sayfayı bir kez tazeler.
+  const feed = $("[data-tazele]");
+  if (feed) {
+    const ask = async () => {
+      if (document.hidden) return setTimeout(ask, 3000);
+      try {
+        const { waiting } = await (await fetch(feed.dataset.tazele)).json();
+        if (!waiting) return $("#pencere")?.open ? setTimeout(ask, 3000) : location.reload();
+        $("[data-kalan]", feed).textContent = waiting;
+      } catch { }
+      setTimeout(ask, 3000);
+    };
+    setTimeout(ask, 3000);
   }
-  const receipt = $("[data-fis]");
-  receipt?.addEventListener("change", () => { $(".btn", receipt).firstChild.textContent = "Fiş okunuyor…"; receipt.submit(); });
 
   $$("form[data-auto]").forEach(f => f.addEventListener("change", () => f.submit()));
 
@@ -163,12 +157,6 @@
     }
   }));
 
-  dialog?.addEventListener("change", e => {
-    if (!e.target.matches("[data-birim-sec]")) return;
-    const box = $("[data-miktar-kutu]", dialog);
-    box.hidden = e.target.value === "tarti";
-    $("input", box).value = ({ g: 500, ml: 1000 })[e.target.value] ?? 1;
-  });
   dialog?.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
   const shop = $("[data-shop]");

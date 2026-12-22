@@ -2,7 +2,9 @@ using System.Security.Claims;
 using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
+using AkilliYemekTarifOneriSistemi.Models.ViewModels;
 using AkilliYemekTarifOneriSistemi.Services.Implementations;
+using AkilliYemekTarifOneriSistemi.Services;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,15 +21,17 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
         private readonly IUserFoodService _food;
         private readonly IRecipeService _recipes;
         private readonly IPriceService _prices;
+        private readonly IMarketPriceFeed _feed;
 
         public WeeklyPlansController(
-            ApplicationDbContext context, IWeeklyPlanService plans, IUserFoodService food, IRecipeService recipes, IPriceService prices)
+            ApplicationDbContext context, IWeeklyPlanService plans, IUserFoodService food, IRecipeService recipes, IPriceService prices, IMarketPriceFeed feed)
         {
             _context = context;
             _plans = plans;
             _food = food;
             _recipes = recipes;
             _prices = prices;
+            _feed = feed;
         }
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -128,7 +132,11 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             if (plan == null) return NotFound();
             var items = ShoppingListBuilder.Build(plan);
             ViewBag.Plan = plan;
-            ViewBag.Prices = await _prices.ForShoppingAsync(items);
+            var prices = await _prices.ForShoppingAsync(items);
+            var seen = prices.Offers.SelectMany(o => o).Select(o => o.SeenAt).ToList();
+            ViewBag.PlanId = id;
+            ViewBag.Prices = prices;
+            ViewBag.Feed = new FeedState(_feed.Source, _feed.Request(items.Select(i => i.IngredientId)), seen.Count == 0 ? null : seen.Max());
             return View(items);
         }
 

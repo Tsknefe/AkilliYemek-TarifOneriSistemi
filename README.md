@@ -9,7 +9,7 @@ Evdeki malzemelere, beslenme hedefine ve alerjilere göre tarif öneren, haftal�
 - **Haftalık plan:** 7 günü birlikte optimize eder. Günlük kaloriyi hedefe yaklaştırır, tekrarı azaltır, porsiyonu ayarlar. Haftada 2 balık, 3 kurubaklagil ve günde 25 g lif hedefler. İstenirse ucuz tarifleri öne alır.
 - **Alışveriş listesi:** Malzemeleri kişi sayısına göre toplar, reyona göre sıralar. CSV ve PDF çıktısı verir.
 - **Tarifler:** Türk ve dünya mutfağından 65 örnek tarif. Her birinde başlıklı ayrıntılı adımlar, süre sayaçları ve püf noktaları var. Metinler `Data/Seed/Tarifler` klasöründe.
-- **Market fiyatları:** Dış siteye çıkmadan market karşılaştırması. Fiyatları kullanıcılar girer, isterse Gemini fişin fotoğrafını okuyup formu doldurur. En ucuz marketi ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
+- **Market fiyatları:** Tanımlanan kaynaktan kendiliğinden çekilir, elle giriş yoktur. En ucuz marketi ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
 - **Gemini asistanı (isteğe bağlı):** "Domates ve yumurta var, 20 dakikam var" cümlesini aramaya çevirir, malzeme yerine ne kullanılacağını önerir. Her öneri kural motorundan geçer. Anahtar yoksa yerel ayrıştırıcı ve hazır ikame listesi çalışır.
 - **Yönetim paneli:** Tarif, malzeme, alerjen onayı ve destek mesajları.
 - **Mobil uygulama:** Aynı API'yi kullanan Flutter uygulaması (`mobile/`).
@@ -89,8 +89,26 @@ Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kal
 
 - **Fotoğraflar:** İlk açılışta 65 örnek tarifin fotoğrafı Wikimedia Commons'tan `wwwroot/images/tarif` klasörüne iner. Yazar ve lisans bilgisi `RecipePhotos.cs` dosyasında ve sitedeki Kaynaklar sayfasındadır. `Photos:Download=false` indirmeyi kapatır.
 - **Hal fiyatları:** İzmir Büyükşehir Belediyesi açık veri servisi, CC BY 4.0.
-- **Market fiyatları:** Yalnızca uygulama kullanıcılarının girdiği fiyatlar kullanılır, başka bir siteden veri alınmaz. Fiş fotoğrafı okunmak üzere Gemini'ye gönderilir ve saklanmaz.
+- **Market fiyatları:** `Prices:Market` altında tanımlanan servis. Ayrıntısı aşağıda.
 - **Besin değerleri:** USDA SR28. Kemik, kabuk ve çekirdek payı aynı veritabanındaki "refuse" alanından düşülür.
+
+### Market fiyat kaynağını bağlama
+
+JSON yanıt veren herhangi bir ürün arama servisi kod değiştirmeden bağlanır. Anahtarı ve adresi `dotnet user-secrets` ile ver, depoya yazma. Kullanacağın servisin verisini uygulamanda göstermene izin verdiğinden emin ol.
+
+| Ayar (`Prices:Market:`) | Anlamı | Varsayılan |
+| --- | --- | --- |
+| `Url` | Arama adresi. `{q}` yerine malzeme adı gelir | boş (kapalı) |
+| `Body` | POST isteyen servislerde JSON gövde, içinde `{q}` | boş |
+| `KeyHeader`, `Key` | Anahtarın başlığı ve değeri | `Authorization`, boş |
+| `Items` | Ürün listesinin yanıttaki yeri, örneğin `data.items` | yanıtın kendisi |
+| `Name` | Ürün adı. Paket ayrı alandaysa `name,size` | `name` |
+| `Offers` | Ürünün içinde market market fiyat listesi varsa onun yeri | boş |
+| `Market`, `Price`, `Date` | Market adı, fiyat ve fiyat tarihi | `market`, `price`, boş |
+| `Label`, `Link` | Sayfada görünecek kaynak adı ve bağlantısı | boş |
+| `RefreshHours`, `PauseSeconds`, `DailyLimit` | Yenileme aralığı, istekler arası bekleme, günlük istek sınırı | 6, 1, 600 |
+
+Arka plan görevi tariflerde geçen bütün malzemeleri bu aralıkla yeniler. Alışveriş listesi açıldığında o listedeki süresi geçmiş fiyatlar öne alınır. Ürün adından malzemeyi ve paketi `ProductMatcher` çözer, emin olmadığı ürünü atlar. 14 günden eski fiyat kullanılmaz.
 
 ## Sınırlar
 

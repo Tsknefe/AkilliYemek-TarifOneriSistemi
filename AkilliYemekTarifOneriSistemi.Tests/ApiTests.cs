@@ -182,29 +182,20 @@ public class ApiTests : IClassFixture<AppFactory>
         Assert.Empty(item["offers"]!.AsArray());
 
         using var scope = _app.Services.CreateScope();
-        var prices = scope.ServiceProvider.GetRequiredService<AkilliYemekTarifOneriSistemi.Services.Interfaces.IPriceService>();
-        Assert.Null(await prices.AddAsync("biri", id, "BİM", 40, 0, "tarti"));
-        Assert.Null(await prices.AddAsync("oteki", id, "ŞOK", 50, 0, "tarti"));
-        Assert.NotNull(await prices.AddAsync("biri", id, "Olmayan market", 40, 0, "tarti"));
-        Assert.NotNull(await prices.AddAsync("biri", id, "Migros", 4000, 0, "tarti"));
-        Assert.NotNull(await prices.AddAsync("biri", id, "Migros", 40, 0, "g"));
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        void Add(string owner, string market, decimal price, int daysAgo = 0) => db.MarketPrices.Add(new()
+            { UserId = owner, IngredientId = id, Market = market, Price = price, PackGrams = 1000, ByWeight = true, PackText = "Kg", SeenAt = DateTime.UtcNow.AddDays(-daysAgo) });
+        Add("kaynak", "ŞOK", 50);
+        Add("kaynak", "BİM", 40);
+        Add("kaynak", "A101", 20, daysAgo: 20);
+        Add("eski-kullanici", "Migros", 10);
+        await db.SaveChangesAsync();
 
-        // Başkasının fiyatı silinemez.
-        var row = (await prices.HistoryAsync(id)).Single(p => p.UserId == "biri");
-        await prices.RemoveAsync("oteki", row.Id);
-        Assert.Equal(2, (await prices.HistoryAsync(id)).Count);
-
+        // Eskimiş fiyat ve önceki sürümde elle girilen fiyat hesaba katılmaz.
         item = (await Get(http, url)).AsArray().First(i => i!["ingredientId"]!.GetValue<int>() == id)!;
         Assert.StartsWith("En ucuz BİM", item["bestPrice"]!.GetValue<string>());
         Assert.Equal(new[] { "BİM", "ŞOK" }, item["offers"]!.AsArray().Select(o => o!["market"]!.GetValue<string>()));
 
-        // Mobil uygulama aynı yerden fiyat ekler.
-        Assert.Contains("Migros", (await Get(http, "/api/v1/prices/markets")).AsArray().Select(m => m!.GetValue<string>()));
-        var added = await http.PostAsJsonAsync("/api/v1/prices", new { ingredientId = id, market = "Migros", price = 30, amount = 1, unit = "tarti" });
-        Assert.Equal(System.Net.HttpStatusCode.NoContent, added.StatusCode);
-        var wrong = await http.PostAsJsonAsync("/api/v1/prices", new { ingredientId = id, market = "Migros", price = 3000, amount = 1, unit = "tarti" });
-        Assert.Equal(System.Net.HttpStatusCode.UnprocessableEntity, wrong.StatusCode);
-        item = (await Get(http, url)).AsArray().First(i => i!["ingredientId"]!.GetValue<int>() == id)!;
-        Assert.StartsWith("En ucuz Migros", item["bestPrice"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.NotFound, (await http.PostAsJsonAsync("/api/v1/prices", new { ingredientId = id, market = "Migros", price = 1 })).StatusCode);
     }
 }

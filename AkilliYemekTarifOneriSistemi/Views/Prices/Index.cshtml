@@ -6,9 +6,9 @@
     var worst = ranked.Count > 0 ? Math.Max(0.01, ranked.Max(r => r.Extra!.Value)) : 1;
 }
 <div class="stack" style="gap:2rem">
-    <div class="row between">
+    <div class="stack" style="gap:.5rem">
         <h1>Market fiyatları</h1>
-        <a class="btn" asp-action="Entry">Fiyat gir</a>
+        <partial name="_FiyatDurumu" model="Model.Feed" />
     </div>
     @if (ranked.Count > 1)
     {
@@ -25,7 +25,9 @@
     }
     else if (Model.Ranks.Count == 0)
     {
-        <section class="siralama"><div><h2>Karşılaştırma senin fişinle başlıyor</h2><p>Son alışverişinin fiyatlarını gir. İkinci bir market eklenince Porsiyon hangisinin daha ucuz olduğunu gösterir ve alışveriş listeni ona göre hesaplar.</p></div><a class="btn" asp-action="Entry">İlk fiyatları gir</a></section>
+        <section class="siralama tek">@if (Model.Feed.Waiting > 0) { <div><h2>Fiyatlar marketlerden geliyor</h2><p>İlk açılışta birkaç dakika sürer. Gelen fiyatlar bu sayfada kendiliğinden görünür.</p></div> }
+            else if (Model.Feed.Source.Enabled) { <div><h2>Şu an market fiyatı alınamıyor</h2><p>Kaynağa yeniden bağlanınca fiyatlar kendiliğinden gelir. Şimdilik günlük hal fiyatlarına bakabilirsin.</p></div> }
+            else { <div><h2>Şimdilik hal fiyatları gösteriliyor</h2><p>Market fiyatlarını veren kaynak henüz bağlı değil. Bağlanınca bütün malzemelerin fiyatı kendiliğinden gelir ve marketler burada karşılaştırılır.</p></div> }</section>
     }
     <form class="filters" style="grid-template-columns:1fr auto" method="get">
         <div><label for="q">Malzeme ara</label><input id="q" name="q" value="@Model.Query" autocomplete="off" /></div>
@@ -55,7 +57,7 @@
                     var (v, unit) = PackSizes.PerUnit(head, hal);
                     <span class="nerede num">Halde @v.ToString("N0", tr) ₺/@unit</span>
                 }
-                else { <span class="nerede">Fiyat ekle</span> }
+                else { <span class="nerede">Fiyatı bilinmiyor</span> }
             </button>
         }
     </div>

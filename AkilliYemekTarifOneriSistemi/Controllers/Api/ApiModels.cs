@@ -77,19 +77,9 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
 
     public sealed record PlanDto(int Id, string Title, DateTime StartDate, int Persons, int TargetCalories, List<PlanDayDto> Days);
 
-    public sealed record ShoppingItemDto(int IngredientId, string Name, string Aisle, string Amount, List<string> Recipes, string? BestPrice, List<OfferDto> Offers,
-        double PackAmount, string PackUnit);
+    public sealed record ShoppingItemDto(int IngredientId, string Name, string Aisle, string Amount, List<string> Recipes, string? BestPrice, List<OfferDto> Offers);
 
     public sealed record OfferDto(string Market, double Cost, double PerKg, DateTime SeenAt);
-
-    public sealed class PriceRequest
-    {
-        public int IngredientId { get; set; }
-        [Required] public string Market { get; set; } = "";
-        [Range(0.01, 100_000)] public decimal Price { get; set; }
-        [Range(0, 50_000)] public double Amount { get; set; }
-        [Required] public string Unit { get; set; } = "tarti";
-    }
 
     public static class ApiMap
     {

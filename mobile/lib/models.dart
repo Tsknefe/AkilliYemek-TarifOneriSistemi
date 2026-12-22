@@ -218,9 +218,7 @@ class ShoppingItem {
       aisle = j['aisle'] as String,
       amount = j['amount'] as String,
       bestPrice = j['bestPrice'] as String?,
-      offers = _list(j['offers'], Offer.fromJson),
-      packAmount = (j['packAmount'] as num).toDouble(),
-      packUnit = j['packUnit'] as String;
+      offers = _list(j['offers'], Offer.fromJson);
 
   final int ingredientId;
   final String name;
@@ -228,8 +226,6 @@ class ShoppingItem {
   final String amount;
   final String? bestPrice;
   final List<Offer> offers;
-  final double packAmount;
-  final String packUnit;
 }
 
 class Offer {

@@ -3,6 +3,7 @@
     ViewData["Title"] = "Alışveriş listesi";
     var plan = (WeeklyPlan)ViewBag.Plan;
     var prices = (ShoppingPrices)ViewBag.Prices;
+    var feed = (FeedState)ViewBag.Feed;
     var tr = new System.Globalization.CultureInfo("tr-TR");
     string Lira(decimal v) => v.ToString(v < 100 ? "N2" : "N0", tr) + " ₺";
     var known = prices.Offers.Count;
@@ -30,15 +31,16 @@
                 <div class="sepet iki"><span>İki markete bölersen</span><strong>@string.Join(" ve ", two.Markets)</strong><b class="num">@Lira(two.Total)</b>
                     <span class="num">@(two.Lines.Count > one.Lines.Count ? $"{two.Lines.Count} malzemenin fiyatı var" : prices.PairSaving > 0 ? $"{Lira(prices.PairSaving)} daha az ödersin" : "Aynı tutar")</span></div>
             }
-            <p class="num">Hesap, fiyatı bilinen <strong>@known / @prices.Needed</strong> malzemeyi kapsıyor. Fiyat ekledikçe netleşir.</p>
-            <a class="btn noprint" asp-controller="Prices" asp-action="Entry" asp-route-planId="@plan.Id">Fiyatları gir</a>
+            <p class="num">Hesap, fiyatı bilinen <strong>@known / @prices.Needed</strong> malzemeyi kapsıyor.</p>
         }
         else
         {
-            <div><h2>En ucuz market hangisi?</h2><p>Son alışveriş fişindeki fiyatları gir. Porsiyon bu listeyi hangi markette en ucuza alacağını ve iki markete bölünce ne kazanacağını hesaplar.</p></div>
-            <a class="btn noprint" asp-controller="Prices" asp-action="Entry" asp-route-planId="@plan.Id">Fiyatları gir</a>
+            <div>@if (feed.Waiting > 0) { <h2>En ucuz market hesaplanıyor</h2><p>Listendeki malzemelerin fiyatları çekiliyor. Bitince sonuç burada kendiliğinden görünür.</p> }
+                else if (feed.Source.Enabled) { <h2>Şu an market fiyatı alınamıyor</h2><p>Kaynağa yeniden bağlanınca en ucuz market burada görünür. Şimdilik sebze ve meyvede günlük hal fiyatları var.</p> }
+                else { <h2>Şimdilik hal fiyatları gösteriliyor</h2><p>Market fiyatlarını veren kaynak bağlanınca bu listenin en ucuz marketi burada kendiliğinden hesaplanır.</p> }</div>
         }
     </section>
+    <partial name="_FiyatDurumu" model="feed" />
     <div class="ilerleme noprint" data-ilerleme role="status"><span class="num"></span><div class="bar"><i style="width:0"></i></div></div>
     <div class="shop" data-shop="@plan.Id">
         @foreach (var g in Model.GroupBy(i => i.Aisle))
@@ -55,7 +57,7 @@
                                 @if (best.Market != null) { <small class="ucuz num">En ucuz @best.Market, @Lira(best.Cost)</small> }
                                 else if (head != null && prices.Hal.PerKg.TryGetValue(head.Name, out var hal)) { <small class="num">@HalText(head, hal)</small> }</span>
                             <strong class="num">@i.DisplayText</strong></label>
-                        <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Item", "Prices", new { id = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button>
+                        @if (best.Market != null) { <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Item", "Prices", new { id = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button> }
                     </div>
                 }
             </section>

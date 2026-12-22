@@ -31,7 +31,7 @@
         <li class="@(b.Fiber >= PlanBalance.FiberTarget ? "tam" : "")"><b>@b.Fiber.ToString("0") g</b> lif, günlük ortalama</li>
         <li class="tam"><b>@b.Protein.ToString("0") g</b> protein, günlük ortalama</li>
     </ul>
-    @if (Model.Economy && Model.PriceCoverage < 0.7) { <div class="note">Tariflerin %@((Model.PriceCoverage * 100).ToString("0")) kadarının tutarı biliniyor. Alışveriş listesinde fiyat ekledikçe bütçe seçimi daha isabetli olur.</div> }
+    @if (Model.Economy && Model.PriceCoverage < 0.7) { <div class="note">Tariflerin %@((Model.PriceCoverage * 100).ToString("0")) kadarının tutarı biliniyor. Bilinmeyenler bütçe seçiminde hesaba katılmaz.</div> }
     <div class="pano dagit" style="--satir:@(Model.Days.Max(d => d.Meals.Count) + 1)" tabindex="0" role="group" aria-label="Haftalık plan">
         @foreach (var day in Model.Days)
         {
