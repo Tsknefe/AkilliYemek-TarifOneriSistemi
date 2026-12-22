@@ -1,0 +1,60 @@
+@model List<Recipe>
+@{
+    ViewData["Title"] = "Evdekilerle ne pişer?";
+    Recipe? Pick(string tag, int skip) => Model.Where(r => r.HasMealTag(tag) && !string.IsNullOrEmpty(r.ImageUrl))
+        .OrderBy(r => r.Id).Skip((DateTime.Today.DayOfYear + skip) % Math.Max(1, Model.Count(r => r.HasMealTag(tag) && !string.IsNullOrEmpty(r.ImageUrl)))).FirstOrDefault();
+    var tray = new[] { (Meals.Dinner, Pick("dinner", 0)), (Meals.Breakfast, Pick("breakfast", 0)), (Meals.Lunch, Pick("lunch", 3)) }
+        .Where(x => x.Item2 != null).DistinctBy(x => x.Item2!.Id).ToList();
+}
+<div class="stack-lg">
+    <section class="hero">
+        <div class="stack" style="gap:1.5rem">
+            <h1>Evde ne var? Tepsini kuralım.</h1>
+            <p>Elindeki malzemeleri yaz. Porsiyon, alerjini, kalori hedefini ve vaktini hesaba katıp uygun tarifleri sıralasın.</p>
+            <form class="ask" asp-controller="Recommendations" asp-action="Ask" method="post">
+                <label for="text">Elindekiler ve isteğin</label>
+                <textarea id="text" name="text" maxlength="500" required placeholder="Domates, yumurta ve biber var. 20 dakikam var, mantar olmasın."></textarea>
+                <div class="row">
+                    <button class="btn">Tarif bul</button>
+                    <a asp-controller="Recommendations" asp-action="Index">Listeden seç</a>
+                </div>
+            </form>
+        </div>
+        @if (tray.Count > 0)
+        {
+            <div class="tray hero-tray" aria-label="Bugünün tepsisi">
+                @foreach (var (meal, r) in tray)
+                {
+                    <div class="well">
+                        <partial name="_Pic" model="r!.ImageUrl" />
+                        <div class="body">
+                            <span class="meal">@meal</span>
+                            <a class="dish" asp-controller="Recipes" asp-action="Details" asp-route-id="@r!.Id">@r.Title</a>
+                            <span class="muted num">@r.TotalMinutes dk@(r.PerServing() is { } n ? $", {n.Calories:0} kcal" : "")</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+    <section class="stack">
+        <div class="row between">
+            <h2>Son eklenen tarifler</h2>
+            <a asp-controller="Recipes" asp-action="Index">Bütün tarifler</a>
+        </div>
+        @if (Model.Count == 0) { <p>Henüz tarif yok. Yönetici girişiyle ilk tarifi ekleyebilirsin.</p> }
+        <div class="grid">
+            @foreach (var r in Model.Take(4)) { <partial name="_RecipeCard" model="r" /> }
+        </div>
+    </section>
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <section class="row between" style="border-top:4px solid var(--bordo);padding-top:1.75rem">
+            <div class="stack" style="gap:.4rem">
+                <h2>Haftanın yemeği tek seferde hazır</h2>
+                <p>Hesap oluştur, hedefini ve alerjilerini gir. 7 günlük plan ve alışveriş listesi birlikte çıksın.</p>
+            </div>
+            <a class="btn" asp-area="Identity" asp-page="/Account/Register">Hesap oluştur</a>
+        </section>
+    }
+</div>

@@ -1,0 +1,72 @@
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string? Here(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole("Admin");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | Porsiyon</title>
+    <meta name="description" content="Evdeki malzemelere, beslenme hedefine ve alerjilerine göre tarif önerisi ve haftalık yemek planı." />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="~/favicon.ico" />
+</head>
+<body>
+    <a class="skip" href="#icerik">İçeriğe geç</a>
+    <header class="top">
+        <div class="wrap">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><img src="~/images/logo.png" alt="Porsiyon ana sayfa" width="106" height="54" /></a>
+            <button class="btn alt small menu-btn" aria-expanded="false" aria-controls="menu">Menü</button>
+            <nav class="nav" id="menu" aria-label="Ana menü">
+                <a asp-area="" asp-controller="Recommendations" asp-action="Index" aria-current="@Here("/Recommendations")">Ne pişirsem?</a>
+                <a asp-area="" asp-controller="Recipes" asp-action="Index" aria-current="@(path.Contains("Favorites") ? null : Here("/Recipes"))">Tarifler</a>
+                @if (signedIn)
+                {
+                    <a asp-area="" asp-controller="WeeklyPlans" asp-action="Index" aria-current="@Here("/WeeklyPlans")">Haftalık plan</a>
+                    <a asp-area="" asp-controller="Recipes" asp-action="Favorites" aria-current="@Here("/Recipes/Favorites")">Favoriler</a>
+                    <a asp-area="" asp-controller="UserProfile" asp-action="Index" class="push" aria-current="@Here("/User")">Profilim</a>
+                    <a asp-area="" asp-controller="Support" asp-action="Index" aria-current="@Here("/Support")">Destek</a>
+                    @if (isAdmin)
+                    {
+                        <a asp-area="" asp-controller="Admin" asp-action="Index" aria-current="@Here("/Admin")">Yönetim</a>
+                    }
+                    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/" method="post"><button class="link">Çıkış yap</button></form>
+                }
+                else
+                {
+                    <a asp-area="Identity" asp-page="/Account/Login" class="push">Giriş yap</a>
+                    <a asp-area="Identity" asp-page="/Account/Register">Hesap oluştur</a>
+                }
+            </nav>
+        </div>
+    </header>
+    @if (isAdmin && path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        <nav class="admin-bar" aria-label="Yönetim">
+            <div class="wrap">
+                <a asp-controller="Admin" asp-action="Index" aria-current="@(path.Equals("/Admin", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Özet</a>
+                <a asp-controller="AdminRecipes" asp-action="Index" aria-current="@Here("/AdminRecipe")">Tarifler</a>
+                <a asp-controller="AdminIngredients" asp-action="Index" aria-current="@Here("/AdminIngredients")">Malzemeler</a>
+                <a asp-controller="AdminSupport" asp-action="Index" aria-current="@Here("/AdminSupport")">Destek mesajları</a>
+            </div>
+        </nav>
+    }
+    <main id="icerik">
+        <div class="wrap">
+            <partial name="_Flash" />
+            @RenderBody()
+        </div>
+    </main>
+    <footer class="foot">
+        <div class="wrap">
+            <span>Porsiyon, akıllı yemek ve tarif öneri sistemi</span>
+            <span>Besin değerleri yaklaşıktır. Alerjin varsa paket etiketini de kontrol et. <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a></span>
+        </div>
+    </footer>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

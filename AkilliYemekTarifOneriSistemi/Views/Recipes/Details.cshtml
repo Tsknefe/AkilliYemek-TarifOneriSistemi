@@ -1,0 +1,89 @@
+@model RecipeDetailsViewModel
+@{
+    var r = Model.Recipe;
+    ViewData["Title"] = r.Title;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var n = r.PerServing();
+    var allergens = FoodLabels.Describe(Model.Allergens).ToList();
+}
+<div class="stack-lg">
+    <section class="recipe-head">
+        <div class="stack">
+            <h1>@r.Title</h1>
+            <p>@r.Description</p>
+            <div class="facts num">
+                <span>@r.TotalMinutes dk</span><span>@(r.Servings ?? 1) porsiyon</span>
+                @if (r.Difficulty != null) { <span>@r.Difficulty</span> }
+                @if (DietRules.BestLabel(r) is var d && d != "normal") { <span>@DietRules.Label(d)</span> }
+                @if (Model.AverageRating is { } avg) { <span>@avg.ToString("0.0") yıldız (@Model.RatingCount oy)</span> }
+            </div>
+            @if (!Model.Safety.IsAllowed) { <div class="note stop"><strong>Sana uygun görünmüyor.</strong> @Model.Safety.Reason.</div> }
+            <div class="row">
+                @if (signedIn)
+                {
+                    <form asp-action="Favorite" asp-route-id="@r.Id" asp-route-on="@(!Model.IsFavorite)" method="post">
+                        <button class="btn @(Model.IsFavorite ? "alt" : "")">@(Model.IsFavorite ? "Favorilerden çıkar" : "Favorilere ekle")</button>
+                    </form>
+                    <form asp-action="Rate" asp-route-id="@r.Id" method="post" class="stars" aria-label="Puan ver">
+                        @for (var s = 5; s >= 1; s--) { <button name="score" value="@s" class="@(Model.MyRating >= s ? "on" : "")" aria-label="@s yıldız ver">★</button> }
+                    </form>
+                }
+                else
+                {
+                    <a class="btn alt" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path">Favorilemek için giriş yap</a>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-controller="AdminRecipes" asp-action="Edit" asp-route-id="@r.Id">Düzenle</a>
+                    <a asp-controller="AdminRecipeIngredients" asp-action="Index" asp-route-recipeId="@r.Id">Malzemeleri düzenle</a>
+                }
+            </div>
+        </div>
+        <partial name="_Pic" model="r.ImageUrl" />
+    </section>
+    <section class="recipe-cols">
+        <div class="stack">
+            <h2>Malzemeler</h2>
+            @if (r.RecipeIngredients.Count == 0) { <p>Malzeme listesi henüz girilmemiş.</p> }
+            <ul class="list">
+                @foreach (var i in r.RecipeIngredients)
+                {
+                    <li>
+                        <span>@i.Ingredient.Name <button type="button" class="link" data-sub="@Url.Action("Substitutes", "Recommendations", new { recipeId = r.Id, ingredientId = i.IngredientId })" aria-label="@i.Ingredient.Name yerine ne kullanılır">Yerine?</button></span>
+                        <span class="num">@i.Amount.ToString("0.##") @i.Unit</span>
+                    </li>
+                }
+            </ul>
+            <div class="note">
+                @if (allergens.Count > 0) { <span><strong>Alerjenler:</strong> @string.Join(", ", allergens).</span> }
+                else if (Model.AllergensComplete) { <span>Listelenen malzemelerde bilinen bir alerjen yok.</span> }
+                @if (!Model.AllergensComplete) { <span> Bazı malzemeler sınıflandırılmadığı için alerjen listesi eksik olabilir.</span> }
+                <span> Paketli ürünlerde etiketi de kontrol et.</span>
+            </div>
+        </div>
+        <div class="stack">
+            <h2>Hazırlanışı</h2>
+            @if (r.Steps().Any()) { <ol class="steps">@foreach (var s in r.Steps()) { <li>@s</li> }</ol> }
+            else { <p>Hazırlanış adımları henüz girilmemiş.</p> }
+        </div>
+    </section>
+    @if (n != null)
+    {
+        <section class="stack">
+            <h2>Bir porsiyonda</h2>
+            <div class="nutri num">
+                <div><b>@n.Calories.ToString("0")</b>kcal</div>
+                <div><b>@n.Protein.ToString("0.0") g</b>Protein</div>
+                <div><b>@n.Fat.ToString("0.0") g</b>Yağ</div>
+                <div><b>@n.Carbs.ToString("0.0") g</b>Karbonhidrat</div>
+                <div><b>@n.Sugar.ToString("0.0") g</b>Şeker</div>
+                <div><b>@n.Fiber.ToString("0.0") g</b>Lif</div>
+            </div>
+            <p class="hint">@(n.IsReliable ? "Malzeme listesinden hesaplanan yaklaşık değerler." : "Bazı malzemelerin değeri bilinmediği için gerçek değerler farklı olabilir.")</p>
+        </section>
+    }
+</div>
+<dialog id="ikame" aria-label="Yerine kullanılabilecekler">
+    <div data-body></div>
+    <form method="dialog" style="margin-top:1.25rem"><button class="btn small">Kapat</button></form>
+</dialog>

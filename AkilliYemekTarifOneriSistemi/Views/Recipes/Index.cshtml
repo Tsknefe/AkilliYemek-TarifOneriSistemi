@@ -1,0 +1,39 @@
+@model RecipeListViewModel
+@{ ViewData["Title"] = "Tarifler"; }
+<div class="stack" style="gap:1.75rem">
+    <h1>Tarifler</h1>
+    <form class="filters" method="get">
+        <div><label for="q">Ara</label><input id="q" name="q" value="@Model.Query" placeholder="Tarif veya malzeme" /></div>
+        <div>
+            <label for="meal">Öğün</label>
+            <select id="meal" name="meal">
+                <option value="">Hepsi</option>
+                @foreach (var m in Meals.All) { <option value="@Meals.Tag(m)" selected="@(Model.Meal == Meals.Tag(m))">@m</option> }
+            </select>
+        </div>
+        <div>
+            <label for="diet">Beslenme</label>
+            <select id="diet" name="diet">
+                <option value="">Hepsi</option>
+                @foreach (var d in DietRules.Labels.Where(x => x.Key != "normal")) { <option value="@d.Key" selected="@(Model.Diet == d.Key)">@d.Value</option> }
+            </select>
+        </div>
+        <div>
+            <label for="minutes">Süre</label>
+            <select id="minutes" name="minutes">
+                <option value="">Fark etmez</option>
+                @foreach (var t in new[] { 15, 30, 45, 60 }) { <option value="@t" selected="@(Model.Minutes == t)">En fazla @t dk</option> }
+            </select>
+        </div>
+        <button class="btn">Filtrele</button>
+    </form>
+    @if (Model.Recipes.Count == 0)
+    {
+        <p>Bu ölçütlere uyan tarif yok. Filtrelerden birini kaldırıp tekrar dene. <a asp-action="Index" asp-route-q="" asp-route-meal="" asp-route-diet="" asp-route-minutes="">Filtreleri temizle</a></p>
+    }
+    else
+    {
+        <p class="muted">@Model.Recipes.Count tarif</p>
+        <div class="grid">@foreach (var r in Model.Recipes) { <partial name="_RecipeCard" model="r" /> }</div>
+    }
+</div>

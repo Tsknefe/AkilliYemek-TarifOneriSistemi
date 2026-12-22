@@ -1,0 +1,14 @@
+@model AkilliYemekTarifOneriSistemi.Services.Ai.SubstituteResult
+<div class="stack">
+    <h2>@Model.Ingredient yerine</h2>
+    @if (Model.Items.Count == 0) { <p>Uygun bir seçenek bulunamadı.</p> }
+    else
+    {
+        <ul class="list">
+            @foreach (var s in Model.Items) { <li style="display:block"><strong>@s.Name</strong><br />@s.Amount. <span class="muted">@s.Note</span></li> }
+        </ul>
+    }
+    @if (Model.Rejected > 0) { <p class="hint">@Model.Rejected seçenek beslenme tercihine veya alerjine uymadığı ya da doğrulanamadığı için gösterilmedi.</p> }
+    @if (User.Identity?.IsAuthenticated != true) { <p class="hint">Giriş yaparsan alerjilerine uymayan seçenekler elenir.</p> }
+    @if (Model.UsedAi) { <p class="hint">Seçenekler yapay zekâ ile üretildi, hata içerebilir.</p> }
+</div>

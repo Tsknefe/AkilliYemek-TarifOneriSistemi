@@ -1,0 +1,7 @@
+@model List<Recipe>
+@{ ViewData["Title"] = "Favoriler"; }
+<div class="stack" style="gap:1.75rem">
+    <h1>Favoriler</h1>
+    @if (Model.Count == 0) { <p>Henüz favorin yok. Beğendiğin tarifin sayfasında "Favorilere ekle" düğmesini kullan. <a asp-action="Index">Tariflere göz at</a></p> }
+    <div class="grid">@foreach (var r in Model) { <partial name="_RecipeCard" model="r" /> }</div>
+</div>

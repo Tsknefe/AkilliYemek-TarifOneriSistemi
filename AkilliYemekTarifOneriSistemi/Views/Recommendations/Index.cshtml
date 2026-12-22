@@ -1,0 +1,81 @@
+@model RecommendationPageViewModel
+@{
+    ViewData["Title"] = "Ne pişirsem?";
+    var groups = Model.Ingredients.Where(i => i.CatalogHead()?.IsPantry != true).GroupBy(i => i.Aisle ?? "Diğer").OrderBy(g => g.Key);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<div class="stack" style="gap:2rem">
+    <h1>Ne pişirsem?</h1>
+    <form class="ask medium" asp-action="Ask" method="post">
+        <label for="text">Elindekileri ve isteğini yaz</label>
+        <textarea id="text" name="text" maxlength="500" required placeholder="Evde tavuk, kapya biber ve pirinç var. Akşam yemeği, en fazla 40 dakika."></textarea>
+        <div class="row"><button class="btn">Cümlemden bul</button>
+            <span class="hint">@(Model.AiEnabled ? "Cümlen Gemini'ye gönderilir. Alerji kontrolünü Porsiyon yapar." : "Malzeme, süre, öğün ve kaloriyi cümleden ayıklar.")</span></div>
+    </form>
+    <div class="reco">
+        <form method="get">
+            <aside>
+                <div class="fields" style="grid-template-columns:1fr 1fr">
+                    <div><label for="meal">Öğün</label>
+                        <select id="meal" name="meal"><option value="">Fark etmez</option>@foreach (var m in Meals.All) { <option value="@Meals.Tag(m)" selected="@(Meals.FromTag(Model.Meal) == m)">@m</option> }</select></div>
+                    <div><label for="minutes">Süre (dk)</label><input id="minutes" name="minutes" type="number" min="1" max="600" value="@Model.Minutes" /></div>
+                    <div><label for="diet">Beslenme</label>
+                        <select id="diet" name="diet"><option value="">@(signedIn ? "Profilimdeki" : "Fark etmez")</option>@foreach (var d in DietRules.Labels) { <option value="@d.Key" selected="@(Model.Diet == d.Key)">@d.Value</option> }</select></div>
+                    <div><label for="kcal">Porsiyon kcal</label><input id="kcal" name="kcal" type="number" min="50" max="3000" value="@Model.Kcal?.ToString("0")" /></div>
+                </div>
+                @foreach (var x in Model.Excluded) { <input type="hidden" name="x" value="@x" /> }
+                @if (Model.Excluded.Count > 0)
+                {
+                    <p class="hint">Hariç tutulan: @string.Join(", ", Model.Ingredients.Where(i => Model.Excluded.Contains(i.Id)).Select(i => i.Name)).</p>
+                }
+                <div>
+                    <label for="ara">Elindeki malzemeler</label>
+                    <input id="ara" type="search" data-pick-search placeholder="Malzeme ara" />
+                    <div class="scroll" tabindex="0" role="group" aria-label="Malzeme listesi">
+                        @foreach (var g in groups)
+                        {
+                            <div class="aisle"><h3>@g.Key</h3>
+                                <div class="picks">
+                                    @foreach (var i in g.OrderByDescending(i => Model.Selected.Contains(i.Id)))
+                                    {
+                                        <label class="pick"><input type="checkbox" name="i" value="@i.Id" checked="@Model.Selected.Contains(i.Id)" /><span>@i.Name</span></label>
+                                    }
+                                </div></div>
+                        }
+                    </div>
+                </div>
+                <div class="row"><button class="btn">Tarifleri göster</button><a href="/Recommendations">Temizle</a></div>
+            </aside>
+        </form>
+        <section class="stack" aria-live="polite">
+            @if (Model.Result == null)
+            {
+                <h2>Listeden seç ya da cümleyle anlat</h2>
+                <p>Tuz, yağ ve baharat gibi temel malzemeleri seçmene gerek yok, eksik sayılmazlar.</p>
+            }
+            else
+            {
+                <h2>@(Model.Result.Items.Count == 0 ? "Uygun tarif bulunamadı" : Model.HasQuery ? "Sana uygun tarifler" : "Profiline göre bugün")</h2>
+                @if (Model.Result.ExcludedForSafety > 0)
+                {
+                    <p class="muted">@Model.Result.ExcludedForSafety tarif, beslenme tercihine veya alerjine uymadığı ya da doğrulanamadığı için elendi.</p>
+                }
+                @if (Model.Result.Items.Count == 0) { <p>Birkaç malzeme daha seç, süreyi artır ya da öğün seçimini kaldır.</p> }
+                <div class="grid">
+                    @foreach (var s in Model.Result.Items)
+                    {
+                        <article class="dish-card">
+                            <partial name="_Pic" model="s.Recipe.ImageUrl" />
+                            <span class="match num">%@s.Percent uygun</span>
+                            <h3><a asp-controller="Recipes" asp-action="Details" asp-route-id="@s.Recipe.Id">@s.Recipe.Title</a></h3>
+                            <ul class="why num">
+                                @foreach (var w in s.Reasons.Take(3)) { <li>@w</li> }
+                                @if (s.Missing.Count > 0) { <li class="miss">Eksik: @string.Join(", ", s.Missing.Take(4))@(s.Missing.Count > 4 ? $" ve {s.Missing.Count - 4} malzeme" : "")</li> }
+                            </ul>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@model RecipeFormViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{ var isNew = Model.Id == 0; ViewData["Title"] = isNew ? "Tarif ekle" : "Tarifi düzenle"; }
+<form method="post" enctype="multipart/form-data" class="stack medium" style="gap:1.4rem">
+    <h1>@ViewData["Title"]</h1>
+    <input type="hidden" asp-for="Id" />
+    <div><label asp-for="Title">Tarif adı</label><input asp-for="Title" /><span asp-validation-for="Title"></span></div>
+    <div><label asp-for="Description">Kısa açıklama</label><input asp-for="Description" /><span asp-validation-for="Description"></span></div>
+    <div class="fields">
+        <div><label asp-for="PreparationTimeMinutes">Hazırlık (dk)</label><input asp-for="PreparationTimeMinutes" /><span asp-validation-for="PreparationTimeMinutes"></span></div>
+        <div><label asp-for="CookingTime">Pişirme (dk)</label><input asp-for="CookingTime" /><span asp-validation-for="CookingTime"></span></div>
+        <div><label asp-for="Servings">Kaç porsiyon</label><input asp-for="Servings" /><span asp-validation-for="Servings"></span></div>
+        <div><label asp-for="Difficulty">Zorluk</label><select asp-for="Difficulty"><option>Kolay</option><option>Orta</option><option>Zor</option></select></div>
+        <div><label asp-for="CategoryId">Kategori</label><select asp-for="CategoryId" asp-items="(IEnumerable<SelectListItem>)ViewBag.Categories"><option value="">Seçilmedi</option></select></div>
+    </div>
+    <div><span class="label">Öğünler</span><div class="picks">
+        @foreach (var m in Meals.All) { <label class="pick"><input type="checkbox" name="MealTags" value="@Meals.Tag(m)" checked="@Model.MealTags.Contains(Meals.Tag(m))" /><span>@m</span></label> }</div></div>
+    <div><label asp-for="Instructions">Hazırlanışı</label><textarea asp-for="Instructions" rows="8"></textarea><span class="hint">Her satır ayrı bir adım olur.</span> <span asp-validation-for="Instructions"></span></div>
+    <div><label for="imageFile">Fotoğraf</label><input id="imageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><span class="hint">En fazla 5 MB. Boş bırakırsan mevcut fotoğraf kalır.</span> @Html.ValidationMessage("imageFile")</div>
+    <div class="row"><button class="btn">@(isNew ? "Tarifi ekle" : "Tarifi kaydet")</button><a asp-action="Index">Vazgeç</a></div>
+</form>

@@ -34,9 +34,10 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             .Include(p => p.Items).ThenInclude(i => i.Recipe)
             .Where(p => p.UserId == UserId).OrderByDescending(p => p.StartDate).ToListAsync());
 
-        public async Task<IActionResult> Preview(DateTime? start, int? seed, int? persons, bool snack = false)
+        public async Task<IActionResult> Preview(DateTime? start, int? seed, int? persons, bool snack = false, bool shuffle = false)
         {
-            var preview = await _plans.PreviewAsync(UserId, start ?? DateTime.Today, seed ?? 1, persons, snack);
+            var preview = await _plans.PreviewAsync(UserId, start ?? DateTime.Today, (seed ?? 1) + (shuffle ? 1 : 0), persons, snack);
+            ModelState.Clear();
             return View(preview);
         }
 

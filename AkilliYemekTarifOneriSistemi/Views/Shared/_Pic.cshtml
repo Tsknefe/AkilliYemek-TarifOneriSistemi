@@ -1,0 +1,11 @@
+@model string?
+<div class="pic">
+    @if (string.IsNullOrWhiteSpace(Model) || Model.Contains("via.placeholder.com"))
+    {
+        <div class="plate"></div>
+    }
+    else
+    {
+        <img src="@Model" alt="" loading="lazy" />
+    }
+</div>

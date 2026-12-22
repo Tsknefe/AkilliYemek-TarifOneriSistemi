@@ -1,0 +1,8 @@
+@model List<SupportMessage>
+@{ ViewData["Title"] = "Destek"; }
+<div class="stack medium">
+    <h1>Destek</h1>
+    <p>Sorununu veya önerini yaz. Yanıt geldiğinde bu sayfada görünür.</p>
+    <partial name="_Chat" model='(Model, "User", Url.Action("Poll")!)' />
+    <form asp-action="Send" method="post" class="row" style="flex-wrap:nowrap"><input name="message" maxlength="2000" required autocomplete="off" aria-label="Mesajın" placeholder="Mesajın" /><button class="btn">Gönder</button></form>
+</div>

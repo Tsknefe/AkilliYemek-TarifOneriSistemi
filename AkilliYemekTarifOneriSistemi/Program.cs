@@ -46,7 +46,14 @@ builder.Services
     .AddApiEndpoints();
 builder.Services.AddAuthentication().AddBearerToken(IdentityConstants.BearerScheme);
 
-builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddControllersWithViews(o =>
+{
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    var messages = o.ModelBindingMessageProvider;
+    messages.SetValueMustNotBeNullAccessor(_ => "Bu alanı doldur");
+    messages.SetValueMustBeANumberAccessor(_ => "Bir sayı gir");
+    messages.SetAttemptedValueIsInvalidAccessor((_, _) => "Geçerli bir değer gir");
+});
 builder.Services.AddRazorPages();
 builder.Services.AddMemoryCache();
 builder.Services.AddEndpointsApiExplorer();

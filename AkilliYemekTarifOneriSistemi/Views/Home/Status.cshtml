@@ -1,0 +1,17 @@
+@model int
+@{
+    var (title, text) = Model switch
+    {
+        404 => ("Bu sayfa yok", "Adres değişmiş ya da tarif silinmiş olabilir."),
+        403 => ("Bu sayfaya erişimin yok", "Sayfa yalnızca yöneticilere açık."),
+        429 => ("Çok sık istek yaptın", "Bir dakika bekleyip tekrar dene."),
+        400 => ("İstek geçersiz", "Sayfayı yenileyip formu tekrar gönder."),
+        _ => ("Bir sorun oluştu", "İşlem tamamlanamadı. Tekrar dene, sürerse destekten yaz.")
+    };
+    ViewData["Title"] = title;
+}
+<div class="stack">
+    <h1>@title</h1>
+    <p>@text</p>
+    <div class="row"><a class="btn" href="/Recipes">Tariflere git</a></div>
+</div>

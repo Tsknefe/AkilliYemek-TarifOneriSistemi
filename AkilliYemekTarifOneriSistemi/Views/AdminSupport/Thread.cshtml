@@ -1,0 +1,7 @@
+@model List<SupportMessage>
+@{ ViewData["Title"] = "Konuşma"; }
+<div class="stack medium">
+    <div class="row between"><h1 style="font-size:2rem">@ViewBag.UserEmail</h1><a asp-action="Index">Mesajlara dön</a></div>
+    <partial name="_Chat" model='(Model, "Admin", Url.Action("Poll", new { userId = (string)ViewBag.UserId })!)' />
+    <form asp-action="Send" method="post" class="row" style="flex-wrap:nowrap"><input type="hidden" name="userId" value="@ViewBag.UserId" /><input name="message" maxlength="2000" required autocomplete="off" aria-label="Yanıtın" placeholder="Yanıtın" /><button class="btn">Gönder</button></form>
+</div>

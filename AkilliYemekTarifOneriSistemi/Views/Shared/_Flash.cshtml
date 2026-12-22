@@ -1,0 +1,3 @@
+@if (TempData["SuccessMessage"] is string ok) { <div class="flash" role="status">@ok</div> }
+@if (TempData["ErrorMessage"] is string err) { <div class="flash err" role="alert">@err</div> }
+@if (TempData["InfoMessage"] is string info) { <div class="flash info" role="status">@info</div> }

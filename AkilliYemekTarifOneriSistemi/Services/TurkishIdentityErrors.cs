@@ -10,6 +10,7 @@ namespace AkilliYemekTarifOneriSistemi.Services
         public override IdentityError DuplicateEmail(string email) => Error(nameof(DuplicateEmail), "Bu e-posta ile zaten bir hesap var.");
         public override IdentityError InvalidEmail(string? email) => Error(nameof(InvalidEmail), "Geçerli bir e-posta gir.");
         public override IdentityError InvalidUserName(string? userName) => Error(nameof(InvalidUserName), "Geçerli bir e-posta gir.");
+        public override IdentityError PasswordMismatch() => Error(nameof(PasswordMismatch), "Şu anki şifre hatalı.");
         public override IdentityError PasswordTooShort(int length) => Error(nameof(PasswordTooShort), $"Şifre en az {length} karakter olmalı.");
         public override IdentityError PasswordRequiresDigit() => Error(nameof(PasswordRequiresDigit), "Şifrede en az bir rakam olmalı.");
         public override IdentityError PasswordRequiresLower() => Error(nameof(PasswordRequiresLower), "Şifrede en az bir küçük harf olmalı.");

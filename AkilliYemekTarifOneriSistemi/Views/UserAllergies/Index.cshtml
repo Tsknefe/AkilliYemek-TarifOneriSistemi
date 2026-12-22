@@ -1,0 +1,34 @@
+@model FoodPreferencesViewModel
+@{ ViewData["Title"] = "Alerji ve tercihler"; }
+<div class="stack-lg medium">
+    <div class="stack" style="gap:.4rem">
+        <h1>Alerji ve tercihler</h1>
+        <p>Alerjin olan malzemeyi içeren tarifler önerilmez ve plana eklenmez. İçeriği doğrulanamayan tarifler de elenir.</p>
+    </div>
+    <form asp-action="Groups" method="post" class="stack">
+        <h2>Alerjen grupları</h2>
+        <div class="picks">
+            @foreach (var a in FoodLabels.Allergens) { <label class="pick"><input type="checkbox" name="groups" value="@a.Key" checked="@Model.Groups.HasFlag(a.Key)" /><span>@a.Value</span></label> }
+        </div>
+        <div><button class="btn">Grupları kaydet</button></div>
+    </form>
+    @foreach (var (kind, title, hint, items) in new[]
+    {
+        ("allergy", "Alerjim olan diğer malzemeler", "Grubu da kapsar: süt eklersen peynir ve yoğurt da elenir.", Model.Allergies.Select(a => a.Ingredient).ToList()),
+        ("dislike", "Sevmediklerim", "Bu malzemeler elenmez, ama tarif sıralamada geriye düşer.", Model.Dislikes.Select(d => d.Ingredient).ToList())
+    })
+    {
+        <section class="stack">
+            <h2>@title</h2>
+            <p class="hint">@hint</p>
+            <form asp-action="Add" asp-route-kind="@kind" method="post" class="row">
+                <input name="name" list="malzemeler" required aria-label="Malzeme adı" placeholder="Malzeme adı" style="max-width:320px" /><button class="btn alt">Ekle</button>
+            </form>
+            @if (items.Count > 0)
+            {
+                <ul class="list">@foreach (var i in items) { <li><span>@i.Name</span><form asp-action="Remove" asp-route-kind="@kind" asp-route-ingredientId="@i.Id" method="post"><button class="link">Kaldır</button></form></li> }</ul>
+            }
+        </section>
+    }
+</div>
+<datalist id="malzemeler">@foreach (var i in Model.Ingredients) { <option value="@i.Name"></option> }</datalist>

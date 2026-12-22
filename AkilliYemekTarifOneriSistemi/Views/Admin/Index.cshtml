@@ -1,0 +1,17 @@
+@{ ViewData["Title"] = "Yönetim"; var noIng = (List<Recipe>)ViewBag.NoIngredients; var low = (List<Recipe>)ViewBag.LowCoverage; }
+<div class="stack-lg">
+    <h1>Yönetim</h1>
+    <ul class="list medium">
+        <li><a asp-controller="AdminRecipes" asp-action="Index">Tarifler</a><strong class="num">@ViewBag.RecipeCount</strong></li>
+        <li><a asp-controller="AdminIngredients" asp-action="Index">Malzemeler</a><strong class="num">@ViewBag.IngredientCount</strong></li>
+        <li><a asp-controller="AdminIngredients" asp-action="Index" asp-route-pending="true">Onay bekleyen malzeme</a><strong class="num">@ViewBag.PendingCount</strong></li>
+        <li><a asp-controller="AdminSupport" asp-action="Index">Okunmamış destek konuşması</a><strong class="num">@ViewBag.UnreadCount</strong></li>
+        <li><span>Gemini asistanı</span><span class="tag @(ViewBag.AiEnabled ? "ok" : "warn")">@(ViewBag.AiEnabled ? "Açık" : "Anahtar girilmemiş")</span></li>
+    </ul>
+    @foreach (var (title, hint, list) in new[] { ("Malzemesi olmayan tarifler", "Alerjisi veya özel beslenmesi olan kullanıcılara önerilmez.", noIng), ("Besin değeri eksik tarifler", "Bazı birimler grama çevrilemedi ya da malzemenin değeri bilinmiyor.", low) })
+    {
+        if (list.Count == 0) { continue; }
+        <section class="stack medium"><h2>@title</h2><p class="hint">@hint</p>
+            <ul class="list">@foreach (var r in list) { <li><a asp-controller="AdminRecipeIngredients" asp-action="Index" asp-route-recipeId="@r.Id">@r.Title</a></li> }</ul></section>
+    }
+</div>

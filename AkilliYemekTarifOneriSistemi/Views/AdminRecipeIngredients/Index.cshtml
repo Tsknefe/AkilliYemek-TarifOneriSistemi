@@ -1,0 +1,22 @@
+@model Recipe
+@{ ViewData["Title"] = Model.Title + " malzemeleri"; var all = (List<Ingredient>)ViewBag.Ingredients; }
+<div class="stack medium" style="gap:1.5rem">
+    <div class="stack" style="gap:.3rem"><h1>@Model.Title</h1><span class="muted">@(Model.Servings ?? 1) porsiyon@(Model.PerServing() is { } n ? $", porsiyonu {n.Calories:0} kcal" : "")</span></div>
+    <form asp-action="Add" asp-route-recipeId="@Model.Id" method="post" class="fields" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end">
+        <div><label for="name">Malzeme</label><input id="name" name="name" list="malzemeler" required /></div>
+        <div><label for="amount">Miktar</label><input id="amount" name="amount" inputmode="decimal" required placeholder="1,5" /></div>
+        <div><label for="unit">Birim</label><input id="unit" name="unit" list="birimler" required /></div>
+        <button class="btn">Ekle</button>
+    </form>
+    <ul class="list">
+        @foreach (var i in Model.RecipeIngredients)
+        {
+            <li><span>@i.Ingredient.Name @if (!i.Ingredient.IsClassified) { <a class="tag warn" asp-controller="AdminIngredients" asp-action="Edit" asp-route-id="@i.IngredientId">Onay bekliyor</a> }</span>
+                <span class="row num"><span>@i.Amount.ToString("0.##") @i.Unit</span><span class="muted">@(i.CalculatedGrams > 0 ? $"{i.CalculatedGrams:0.#} g" : "gramı bilinmiyor")</span>
+                    <form asp-action="Remove" asp-route-id="@i.Id" asp-route-recipeId="@Model.Id" method="post"><button class="link">Çıkar</button></form></span></li>
+        }
+    </ul>
+    <div class="row"><a asp-controller="Recipes" asp-action="Details" asp-route-id="@Model.Id">Tarifi görüntüle</a><a asp-controller="AdminRecipes" asp-action="Index">Tariflere dön</a></div>
+</div>
+<datalist id="malzemeler">@foreach (var i in all) { <option value="@i.Name"></option> }</datalist>
+<datalist id="birimler">@foreach (var u in UnitConverter.CommonUnits) { <option value="@u"></option> }</datalist>

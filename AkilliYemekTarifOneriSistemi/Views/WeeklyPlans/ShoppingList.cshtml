@@ -1,0 +1,28 @@
+@model List<ShoppingListItem>
+@{ ViewData["Title"] = "Alışveriş listesi"; var plan = (WeeklyPlan)ViewBag.Plan; var tr = new System.Globalization.CultureInfo("tr-TR"); }
+<div class="stack" style="gap:1.75rem">
+    <div class="row between">
+        <div class="stack" style="gap:.3rem">
+            <h1>Alışveriş listesi</h1>
+            <span class="muted">@plan.StartDate.ToString("d MMMM", tr) haftası, @plan.Persons kişi, @Model.Count malzeme</span>
+        </div>
+        <div class="row noprint">
+            <button class="btn" onclick="print()">Yazdır</button>
+            <a class="btn alt" asp-action="ExportCSV" asp-route-id="@plan.Id">CSV indir</a>
+            <a asp-action="Details" asp-route-id="@plan.Id">Plana dön</a>
+        </div>
+    </div>
+    @if (Model.Count == 0) { <p>Plana henüz tarif eklenmemiş. Tarif ekledikçe malzemeler burada toplanır.</p> }
+    <div class="shop" data-shop="@plan.Id">
+        @foreach (var g in Model.GroupBy(i => i.Aisle))
+        {
+            <section>
+                <h2 style="margin-bottom:.4rem">@g.Key</h2>
+                @foreach (var i in g)
+                {
+                    <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><span>@i.IngredientName</span><strong class="num">@i.DisplayText</strong></label>
+                }
+            </section>
+        }
+    </div>
+</div>

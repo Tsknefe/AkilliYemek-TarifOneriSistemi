@@ -4,6 +4,7 @@ using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models.ViewModels;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
@@ -60,6 +61,27 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Profilin kaydedildi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        public IActionResult Password() => View();
+
+        [HttpPost]
+        public async Task<IActionResult> Password(
+            string? current, string? next,
+            [FromServices] UserManager<IdentityUser> userManager, [FromServices] SignInManager<IdentityUser> signIn)
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var result = await userManager.ChangePasswordAsync(user, current ?? "", next ?? "");
+            if (!result.Succeeded)
+            {
+                foreach (var e in result.Errors) ModelState.AddModelError("", e.Description);
+                return View();
+            }
+            await signIn.RefreshSignInAsync(user);
+            TempData["SuccessMessage"] = "Şifren değiştirildi.";
             return RedirectToAction(nameof(Index));
         }
     }

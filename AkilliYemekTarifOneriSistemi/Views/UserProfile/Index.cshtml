@@ -1,0 +1,20 @@
+@model ProfileSummaryViewModel
+@{ ViewData["Title"] = "Profilim"; var h = Model.Health; var tr = new System.Globalization.CultureInfo("tr-TR"); }
+<div class="stack-lg medium">
+    <div class="row between"><h1>Profilim</h1><a class="btn" asp-action="Edit">Bilgilerimi düzenle</a></div>
+    @if (h.Note != null) { <div class="note">@h.Note</div> }
+    <section class="stack">
+        <h2>Günlük hedefin</h2>
+        <div class="nutri num">
+            <div><b>@h.Target.ToString("N0", tr)</b>kcal</div><div><b>@h.Macros.Protein.ToString("0") g</b>Protein</div>
+            <div><b>@h.Macros.Fat.ToString("0") g</b>Yağ</div><div><b>@h.Macros.Carbs.ToString("0") g</b>Karbonhidrat</div>
+        </div>
+        <p class="hint">Mifflin-St Jeor formülüyle hesaplandı. Kilonu korumak için tahmini ihtiyacın @h.Maintenance.ToString("N0", tr) kcal. Vücut kitle indeksin @h.Bmi.ToString("0.0", tr) (@h.BmiCategory).</p>
+    </section>
+    <section class="stack">
+        <div class="row between"><h2>Yemediklerin</h2><a asp-controller="UserAllergies" asp-action="Index">Alerji ve tercihleri düzenle</a></div>
+        <p>Beslenme biçimi: <strong>@DietRules.Label(Model.Profile.DietType)</strong></p>
+        <p>@(Model.Avoiding.Count == 0 ? "Kayıtlı alerjin yok." : "Alerjiler: " + string.Join(", ", Model.Avoiding) + ".")</p>
+    </section>
+    <div class="row"><a asp-controller="UserProfile" asp-action="Password">Şifremi değiştir</a></div>
+</div>

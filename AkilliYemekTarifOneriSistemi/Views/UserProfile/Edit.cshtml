@@ -1,0 +1,17 @@
+@model UserProfileEditViewModel
+@{ ViewData["Title"] = "Bilgilerimi düzenle"; }
+<form method="post" class="stack medium" style="gap:1.5rem">
+    <div class="stack" style="gap:.4rem"><h1>Bilgilerim</h1><p>Kalori hedefin ve önerilerin bu bilgilere göre hesaplanır.</p></div>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="fields">
+        <div><label asp-for="Age">Yaş</label><input asp-for="Age" /><span asp-validation-for="Age"></span></div>
+        <div><label asp-for="HeightCm">Boy (cm)</label><input asp-for="HeightCm" type="number" step="0.1" /><span asp-validation-for="HeightCm"></span></div>
+        <div><label asp-for="WeightKg">Kilo (kg)</label><input asp-for="WeightKg" type="number" step="0.1" /><span asp-validation-for="WeightKg"></span></div>
+        <div><label asp-for="HouseholdSize">Evde kaç kişi yiyor</label><input asp-for="HouseholdSize" /><span asp-validation-for="HouseholdSize"></span></div>
+        <div><label asp-for="Gender">Cinsiyet</label><select asp-for="Gender"><option value="Male">Erkek</option><option value="Female">Kadın</option></select></div>
+        <div><label asp-for="ActivityLevel">Hareket düzeyi</label><select asp-for="ActivityLevel"><option value="sedentary">Çoğunlukla oturuyorum</option><option value="light">Haftada 1-3 gün hareket</option><option value="moderate">Haftada 3-5 gün spor</option><option value="active">Haftada 6-7 gün spor</option><option value="athlete">Ağır antrenman</option></select></div>
+        <div><label asp-for="Goal">Hedef</label><select asp-for="Goal"><option value="Maintain">Kilomu korumak</option><option value="Lose">Kilo vermek</option><option value="Gain">Kilo almak</option></select></div>
+        <div><label asp-for="DietType">Beslenme biçimi</label><select asp-for="DietType">@foreach (var d in DietRules.Labels) { <option value="@d.Key">@d.Value</option> }</select></div>
+    </div>
+    <div class="row"><button class="btn">Kaydet</button><a asp-controller="UserAllergies" asp-action="Index">Alerjilerimi düzenle</a></div>
+</form>

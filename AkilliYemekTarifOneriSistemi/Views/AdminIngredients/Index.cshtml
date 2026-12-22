@@ -1,0 +1,18 @@
+@model List<Ingredient>
+@{ ViewData["Title"] = "Malzemeleri yönet"; bool pending = ViewBag.Pending; }
+<div class="stack">
+    <div class="row between"><h1>Malzemeler</h1><a class="btn" asp-action="Create">Malzeme ekle</a></div>
+    @if (ViewBag.PendingCount > 0 && !pending) { <div class="note">@ViewBag.PendingCount malzemenin alerjen bilgisi onay bekliyor. Onaylanana kadar içinde geçtiği tarifler alerjisi olanlara önerilmez. <a asp-action="Index" asp-route-pending="true">Onay bekleyenleri göster</a></div> }
+    <form method="get" class="row"><input name="search" value="@ViewBag.Search" placeholder="Malzeme ara" aria-label="Ara" style="max-width:360px" /><button class="btn alt">Ara</button></form>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Malzeme</th><th>Reyon</th><th>Kaynak</th><th>Alerjen</th><th class="end">kcal / 100 g</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var i in Model)
+            {
+                <tr><td>@i.Name @if (!i.IsClassified) { <span class="tag warn">Onay bekliyor</span> }</td><td>@i.Aisle</td><td>@FoodLabels.Sources[i.Source]</td>
+                    <td>@string.Join(", ", FoodLabels.Describe(i.Allergens))</td><td class="end num">@i.Kcal?.ToString("0")</td>
+                    <td class="end"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><a asp-action="Edit" asp-route-id="@i.Id">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@i.Id" method="post" data-confirm="@i.Name silinsin mi?"><button class="link">Sil</button></form></div></td></tr>
+            }
+        </tbody></table></div>
+</div>

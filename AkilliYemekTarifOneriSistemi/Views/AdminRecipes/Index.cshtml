@@ -1,0 +1,21 @@
+@model List<Recipe>
+@{ ViewData["Title"] = "Tarifleri yönet"; }
+<div class="stack">
+    <div class="row between"><h1>Tarifler</h1><a class="btn" asp-action="Create">Tarif ekle</a></div>
+    <form method="get" class="row"><input name="search" value="@ViewBag.Search" placeholder="Tarif veya malzeme ara" aria-label="Ara" style="max-width:360px" /><button class="btn alt">Ara</button></form>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Tarif</th><th>Kategori</th><th>Öğün</th><th class="end">Süre</th><th class="end">Malzeme</th><th class="end">Porsiyon kcal</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td><a asp-controller="Recipes" asp-action="Details" asp-route-id="@r.Id">@r.Title</a></td><td>@r.Category?.Name</td>
+                    <td>@string.Join(", ", Meals.All.Where(m => r.HasMealTag(Meals.Tag(m))))</td>
+                    <td class="end num">@r.TotalMinutes dk</td><td class="end num">@r.RecipeIngredients.Count</td><td class="end num">@(r.PerServing()?.Calories.ToString("0") ?? "Yok")</td>
+                    <td class="end"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">
+                        <a asp-action="Edit" asp-route-id="@r.Id">Düzenle</a><a asp-controller="AdminRecipeIngredients" asp-action="Index" asp-route-recipeId="@r.Id">Malzemeler</a>
+                        <form asp-action="Delete" asp-route-id="@r.Id" method="post" data-confirm="@r.Title silinsin mi?"><button class="link">Sil</button></form></div></td>
+                </tr>
+            }
+        </tbody></table></div>
+</div>

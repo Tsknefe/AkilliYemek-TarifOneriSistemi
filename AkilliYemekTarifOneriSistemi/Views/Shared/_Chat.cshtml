@@ -1,0 +1,5 @@
+@model (List<SupportMessage> Messages, string Me, string PollUrl)
+<div class="chat" data-chat="@Model.PollUrl" data-me="@Model.Me" data-last="@Model.Messages.LastOrDefault()?.CreatedAt.ToString("o")" tabindex="0" role="log" aria-label="Mesajlar">
+    @if (Model.Messages.Count == 0) { <p data-empty class="muted">Henüz mesaj yok.</p> }
+    @foreach (var m in Model.Messages) { <div class="msg @(m.SenderRole == Model.Me ? "me" : "")"><small>@m.CreatedAt.ToLocalTime().ToString("d MMM HH:mm")</small>@m.Message</div> }
+</div>
