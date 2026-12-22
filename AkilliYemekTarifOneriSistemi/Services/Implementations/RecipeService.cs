@@ -1,6 +1,6 @@
 using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Models;
-using AkilliYemekTarifOneriSistemi.Services.DietRules;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,54 +15,40 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             _context = context;
         }
 
-        public async Task<List<Recipe>> GetAllAsync(string? search = null)
-        {
-            var query = _context.Recipes
-                .Include(r => r.NutritionFacts)
-                .Include(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient)
-                .AsQueryable();
+        public Task<List<Recipe>> GetAllAsync(string? search = null) => GetAllWithCategoryAsync(search);
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var s = search.Trim();
-
-                query = query.Where(r =>
-                    (r.Title != null && r.Title.Contains(s)) ||
-                    (r.Name != null && r.Name.Contains(s)) ||
-                    (r.Description != null && r.Description.Contains(s)) ||
-                    (r.DietType != null && r.DietType.Contains(s)));
-            }
-
-            return await query.ToListAsync();
-        }
-
-        
         public async Task<List<Recipe>> GetAllWithCategoryAsync(string? search = null)
         {
-            var query = _context.Recipes
-                .Include(r => r.Category) 
+            var recipes = await _context.Recipes
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(r => r.Category)
                 .Include(r => r.NutritionFacts)
                 .Include(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient)
-                .AsQueryable();
+                .OrderByDescending(r => r.Id)
+                .ToListAsync();
 
-            if (!string.IsNullOrWhiteSpace(search))
+            return Search(recipes, search);
+        }
+
+        public static List<Recipe> Search(List<Recipe> recipes, string? search)
+        {
+            var words = TurkishText.Tokens(search);
+            if (words.Count == 0) return recipes;
+
+            return recipes.Where(r =>
             {
-                var s = search.Trim();
-
-                query = query.Where(r =>
-                    (r.Title != null && r.Title.Contains(s)) ||
-                    (r.Name != null && r.Name.Contains(s)) ||
-                    (r.Description != null && r.Description.Contains(s)) ||
-                    (r.DietType != null && r.DietType.Contains(s)));
-            }
-
-            return await query.ToListAsync();
+                var haystack = TurkishText.Fold(string.Join(' ',
+                    new[] { r.Title, r.Name, r.Description, r.Category?.Name }
+                        .Concat(r.RecipeIngredients.Select(i => i.Ingredient?.Name))));
+                return words.All(haystack.Contains);
+            }).ToList();
         }
 
         public async Task<Recipe?> GetByIdAsync(int id)
         {
             return await _context.Recipes
-                .Include(r => r.Category) 
+                .Include(r => r.Category)
                 .Include(r => r.NutritionFacts)
                 .Include(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient)
                 .FirstOrDefaultAsync(r => r.Id == id);
@@ -70,18 +56,16 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
         public async Task<Recipe> CreateAsync(Recipe recipe)
         {
-            
             if (recipe.CategoryId.HasValue)
             {
                 recipe.Category = await _context.Categories
                     .FirstOrDefaultAsync(c => c.Id == recipe.CategoryId.Value);
             }
-            recipe.DietType = DietTypeNormalizer.Normalize(recipe.DietType);
+            recipe.DietType = DietRules.Normalize(recipe.DietType);
 
-
-            
             recipe.MealTags = PrepareMealTags(recipe.MealTags, recipe);
 
+            recipe.Name = recipe.Title;
             _context.Recipes.Add(recipe);
             await _context.SaveChangesAsync();
             return recipe;
@@ -90,19 +74,16 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
         public async Task<Recipe?> UpdateAsync(Recipe recipe)
         {
             var existing = await _context.Recipes
-                .Include(r => r.Category) 
+                .Include(r => r.Category)
                 .FirstOrDefaultAsync(r => r.Id == recipe.Id);
-
-            existing.DietType = DietTypeNormalizer.Normalize(recipe.DietType);
 
             if (existing == null)
                 return null;
 
-            existing.Name = recipe.Name;
+            existing.Name = recipe.Title;
             existing.Description = recipe.Description;
             existing.CookingTime = recipe.CookingTime;
             existing.Servings = recipe.Servings;
-            existing.DietType = recipe.DietType;
             existing.Instructions = recipe.Instructions;
             existing.ImagePath = recipe.ImagePath;
             existing.Title = recipe.Title;
@@ -112,7 +93,6 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             existing.Difficulty = recipe.Difficulty;
             existing.CategoryId = recipe.CategoryId;
 
-            
             if (recipe.CategoryId.HasValue)
             {
                 existing.Category = await _context.Categories
@@ -123,7 +103,6 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 existing.Category = null;
             }
 
-            
             existing.MealTags = PrepareMealTags(recipe.MealTags, existing);
 
             await _context.SaveChangesAsync();
@@ -141,15 +120,11 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             return true;
         }
 
-        
-
         private static string PrepareMealTags(string? incomingMealTags, Recipe recipeForCategory)
         {
-            
             if (!string.IsNullOrWhiteSpace(incomingMealTags))
                 return NormalizeMealTags(incomingMealTags);
 
-            
             return AutoAssignMealTagsByCategory(recipeForCategory);
         }
 
@@ -164,25 +139,21 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             {
                 "kahvaltı" => "breakfast",
 
-                
                 "çorba" => "lunch",
                 "salata" => "lunch",
 
-                
                 "ana yemek" => "dinner",
                 "makarna" => "dinner",
 
-                
                 "vejetaryen" => "lunch,dinner",
 
-                
                 "tatlı" => "snack",
                 "atıştırmalık" => "snack",
 
                 _ => ""
             };
         }
-    
+
         private static string NormalizeMealTags(string tags)
         {
             var allowed = new HashSet<string> { "breakfast", "lunch", "dinner", "snack" };

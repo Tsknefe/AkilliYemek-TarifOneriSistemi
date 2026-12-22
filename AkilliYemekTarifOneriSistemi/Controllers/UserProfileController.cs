@@ -1,12 +1,10 @@
+using System.Security.Claims;
 using AkilliYemekTarifOneriSistemi.Data;
-using AkilliYemekTarifOneriSistemi.Models;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models.ViewModels;
-using AkilliYemekTarifOneriSistemi.Services.DietRules;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
 {
@@ -14,114 +12,55 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
     public class UserProfileController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly IHealthProfileService _healthService;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly IHealthProfileService _health;
+        private readonly IUserFoodService _food;
 
-        public UserProfileController(
-            ApplicationDbContext context,
-            IHealthProfileService healthService,
-            UserManager<IdentityUser> userManager)
+        public UserProfileController(ApplicationDbContext context, IHealthProfileService health, IUserFoodService food)
         {
             _context = context;
-            _healthService = healthService;
-            _userManager = userManager;
+            _health = health;
+            _food = food;
         }
 
-        private string? GetCurrentUserId() => _userManager.GetUserId(User); 
+        private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         public async Task<IActionResult> Index()
         {
-            var userId = GetCurrentUserId();
-            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-
-            var profile = await _context.UserProfiles.FirstOrDefaultAsync(x => x.UserId == userId);
+            var profile = await _health.GetProfileAsync(UserId);
             if (profile == null) return RedirectToAction(nameof(Edit));
 
-            await FillHealthViewBagsAsync(profile, userId);
-            return View(profile);
+            return View(new ProfileSummaryViewModel
+            {
+                Profile = profile,
+                Health = _health.Summarize(profile),
+                Avoiding = FoodLabels.Describe(profile.AllergenGroups)
+                    .Concat((await _food.GetAllergiesAsync(UserId)).Select(a => a.Ingredient.Name)).ToList()
+            });
         }
 
-        
         public async Task<IActionResult> Edit()
         {
-            var userId = GetCurrentUserId();
-            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-
-            var profile = await _context.UserProfiles.FirstOrDefaultAsync(x => x.UserId == userId);
-
-            if (profile == null)
+            var p = await _health.GetOrCreateProfileAsync(UserId);
+            return View(new UserProfileEditViewModel
             {
-                profile = new UserProfile
-                {
-                    UserId = userId, 
-                    Age = 25,
-                    HeightCm = 170,
-                    WeightKg = 70,
-                    Gender = "Male",
-                    ActivityLevel = "sedentary",
-                    Goal = "Maintain",
-                    DietType = "normal"
-                };
-
-                _context.UserProfiles.Add(profile);
-                await _context.SaveChangesAsync();
-            }
-
-            var vm = new UserProfileEditViewModel
-            {
-                Age = profile.Age,
-                HeightCm = profile.HeightCm,
-                WeightKg = profile.WeightKg,
-                Gender = profile.Gender,
-                ActivityLevel = profile.ActivityLevel,
-                Goal = profile.Goal,
-                DietType = profile.DietType
-            };
-
-            return View(vm);
+                Age = p.Age, HeightCm = p.HeightCm, WeightKg = p.WeightKg, Gender = p.Gender, ActivityLevel = p.ActivityLevel,
+                Goal = p.Goal, DietType = DietRules.Normalize(p.DietType), HouseholdSize = p.HouseholdSize
+            });
         }
 
-        
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(UserProfileEditViewModel model)
         {
-            var userId = GetCurrentUserId();
-            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+            if (!ModelState.IsValid) return View(model);
 
-            if (!ModelState.IsValid)
-                return View(model);
-
-            var existing = await _context.UserProfiles.FirstOrDefaultAsync(x => x.UserId == userId);
-            if (existing == null) return NotFound();
-
-            existing.Age = model.Age;
-            existing.HeightCm = model.HeightCm;
-            existing.WeightKg = model.WeightKg;
-            existing.Gender = model.Gender;
-            existing.ActivityLevel = model.ActivityLevel;
-            existing.Goal = model.Goal;
-
-            existing.DietType = DietTypeNormalizer.Normalize(model.DietType);
-
+            var p = await _health.GetOrCreateProfileAsync(UserId);
+            (p.Age, p.HeightCm, p.WeightKg, p.Gender, p.ActivityLevel, p.Goal, p.HouseholdSize) =
+                (model.Age, model.HeightCm, model.WeightKg, model.Gender, model.ActivityLevel, model.Goal, model.HouseholdSize);
+            p.DietType = DietRules.Normalize(model.DietType);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Profiliniz başarıyla güncellendi";
+            TempData["SuccessMessage"] = "Profilin kaydedildi.";
             return RedirectToAction(nameof(Index));
-        }
-
-        private async Task FillHealthViewBagsAsync(UserProfile profile, string userId)
-        {
-            var bmi = _healthService.CalculateBMI(profile.HeightCm, profile.WeightKg);
-            var bmiCategory = _healthService.GetBMICategory(bmi);
-            var maintenance = _healthService.CalculateMaintenanceCalories(profile);
-
-            var target = await _healthService.GetTargetCaloriesAsync(userId);
-
-            ViewBag.BMI = Math.Round(bmi, 1);
-            ViewBag.BMICategory = bmiCategory;
-            ViewBag.MaintenanceCalories = Math.Round(maintenance);
-            ViewBag.TargetCalories = Math.Round(target ?? maintenance);
         }
     }
 }

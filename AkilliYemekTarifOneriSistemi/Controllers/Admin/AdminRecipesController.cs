@@ -1,176 +1,115 @@
+using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Models;
+using AkilliYemekTarifOneriSistemi.Models.ViewModels;
+using AkilliYemekTarifOneriSistemi.Services;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
 {
     [Authorize(Roles = "Admin")]
     public class AdminRecipesController : Controller
     {
-        private readonly IRecipeService _recipeService;
+        private readonly ApplicationDbContext _context;
+        private readonly IRecipeService _recipes;
+        private readonly IWebHostEnvironment _env;
 
-        public AdminRecipesController(IRecipeService recipeService)
+        public AdminRecipesController(ApplicationDbContext context, IRecipeService recipes, IWebHostEnvironment env)
         {
-            _recipeService = recipeService;
+            _context = context;
+            _recipes = recipes;
+            _env = env;
         }
 
-        [HttpGet]
         public async Task<IActionResult> Index(string? search)
         {
             ViewBag.Search = search;
-            var recipes = await _recipeService.GetAllAsync(search);
-            return View(recipes);
+            return View(await _recipes.GetAllAsync(search));
         }
 
-        [HttpGet]
-        public IActionResult Create()
-        {
-            return View(new Recipe());
-        }
+        public Task<IActionResult> Create() => FormAsync(new RecipeFormViewModel());
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Recipe recipe, IFormFile? imageFile)
+        public async Task<IActionResult> Create(RecipeFormViewModel form, IFormFile? imageFile)
         {
-            if (!ModelState.IsValid)
-                return View(recipe);
+            form.Id = 0;
+            var recipe = await ToRecipeAsync(form, null, imageFile);
+            if (recipe == null) return await FormAsync(form);
 
-            recipe.MealTags = NormalizeMealTags(recipe.MealTags);
-            recipe.DietType = NormalizeDietType(recipe.DietType);
-
-            if (imageFile != null && imageFile.Length > 0)
-                recipe.ImageUrl = await SaveRecipeImageAsync(imageFile);
-
-            await _recipeService.CreateAsync(recipe);
-
-            TempData["SuccessMessage"] = "Tarif başarıyla eklendi.";
-            return RedirectToAction(nameof(Index));
+            await _recipes.CreateAsync(recipe);
+            TempData["SuccessMessage"] = "Tarif eklendi. Şimdi malzemelerini gir.";
+            return RedirectToAction("Index", "AdminRecipeIngredients", new { recipeId = recipe.Id });
         }
 
-        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var recipe = await _recipeService.GetByIdAsync(id);
-            if (recipe == null)
-                return NotFound();
-
-            
-            recipe.MealTags = NormalizeMealTags(recipe.MealTags);
-            recipe.DietType = NormalizeDietType(recipe.DietType);
-
-            return View(recipe);
+            var r = await _recipes.GetByIdAsync(id);
+            if (r == null) return NotFound();
+            return await FormAsync(new RecipeFormViewModel
+            {
+                Id = r.Id, Title = r.Title, Description = r.Description, CookingTime = r.CookingTime,
+                PreparationTimeMinutes = r.PreparationTimeMinutes, Servings = r.Servings ?? 1, Difficulty = r.Difficulty,
+                CategoryId = r.CategoryId, Instructions = r.Instructions, ImageUrl = r.ImageUrl,
+                MealTags = (r.MealTags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+            });
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Recipe recipe, IFormFile? imageFile)
+        public async Task<IActionResult> Edit(RecipeFormViewModel form, IFormFile? imageFile)
         {
-            if (!ModelState.IsValid)
-                return View(recipe);
+            var existing = await _recipes.GetByIdAsync(form.Id);
+            if (existing == null) return NotFound();
 
-            var existing = await _recipeService.GetByIdAsync(recipe.Id);
-            if (existing == null)
-                return NotFound();
+            form.ImageUrl = existing.ImageUrl;
+            var recipe = await ToRecipeAsync(form, existing, imageFile);
+            if (recipe == null) return await FormAsync(form);
 
-            recipe.MealTags = NormalizeMealTags(recipe.MealTags);
-            recipe.DietType = NormalizeDietType(recipe.DietType);
-
-            if (imageFile != null && imageFile.Length > 0)
-                recipe.ImageUrl = await SaveRecipeImageAsync(imageFile);
-            else
-                recipe.ImageUrl = existing.ImageUrl;
-
-            var updated = await _recipeService.UpdateAsync(recipe);
-            if (updated == null)
-                return NotFound();
-
-            TempData["SuccessMessage"] = "Tarif güncellendi.";
+            await _recipes.UpdateAsync(recipe);
+            TempData["SuccessMessage"] = "Tarif kaydedildi.";
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet]
+        [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
-            var recipe = await _recipeService.GetByIdAsync(id);
-            if (recipe == null)
-                return NotFound();
-
-            return View(recipe);
-        }
-
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            await _recipeService.DeleteAsync(id);
+            if (!await _recipes.DeleteAsync(id)) return NotFound();
             TempData["SuccessMessage"] = "Tarif silindi.";
             return RedirectToAction(nameof(Index));
         }
 
-        private static async Task<string> SaveRecipeImageAsync(IFormFile imageFile)
+        private async Task<IActionResult> FormAsync(RecipeFormViewModel form)
         {
-            var uploadsFolder = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "wwwroot", "uploads", "recipes");
-
-            if (!Directory.Exists(uploadsFolder))
-                Directory.CreateDirectory(uploadsFolder);
-
-            var fileName = Guid.NewGuid() + Path.GetExtension(imageFile.FileName);
-            var filePath = Path.Combine(uploadsFolder, fileName);
-
-            using var stream = new FileStream(filePath, FileMode.Create);
-            await imageFile.CopyToAsync(stream);
-
-            return "/uploads/recipes/" + fileName;
+            ViewBag.Categories = await _context.Categories.AsNoTracking().OrderBy(c => c.Name)
+                .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToListAsync();
+            return View("Form", form);
         }
 
-        private static string NormalizeMealTags(string? tags)
+        private async Task<Recipe?> ToRecipeAsync(RecipeFormViewModel form, Recipe? existing, IFormFile? imageFile)
         {
-            if (string.IsNullOrWhiteSpace(tags))
-                return "";
+            if (!ModelState.IsValid) return null;
 
-            var allowed = new HashSet<string> { "breakfast", "lunch", "dinner", "snack" };
-
-            var cleaned = tags
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(x => x.Trim().ToLower())
-                .Where(x => allowed.Contains(x))
-                .Distinct();
-
-            return string.Join(",", cleaned);
-        }
-
-        private static string NormalizeDietType(string? diet)
-        {
-            if (string.IsNullOrWhiteSpace(diet))
-                return "";
-
-            var d = diet.Trim().ToLower();
-            if (d == "vejeteryan") d = "vejetaryen";
-            return d;
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AutoAssignMealTags()
-        {
-            var recipes = await _recipeService.GetAllWithCategoryAsync();
-
-            int updatedCount = 0;
-
-            foreach (var r in recipes)
+            var imageUrl = existing?.ImageUrl;
+            if (imageFile is { Length: > 0 })
             {
-                if (string.IsNullOrWhiteSpace(r.MealTags))
+                (imageUrl, var error) = await RecipeImages.SaveAsync(imageFile, _env.WebRootPath);
+                if (error != null)
                 {
-                    await _recipeService.UpdateAsync(r);
-                    updatedCount++;
+                    ModelState.AddModelError("imageFile", error);
+                    return null;
                 }
             }
 
-            TempData["SuccessMessage"] = $"MealTags otomatik atandı. Güncellenen tarif: {updatedCount}";
-            return RedirectToAction(nameof(Index));
+            return new Recipe
+            {
+                Id = form.Id, Title = form.Title.Trim(), Description = form.Description, CookingTime = form.CookingTime,
+                PreparationTimeMinutes = form.PreparationTimeMinutes, Servings = form.Servings, Difficulty = form.Difficulty,
+                CategoryId = form.CategoryId, Instructions = form.Instructions, ImageUrl = imageUrl,
+                ImagePath = existing?.ImagePath, ShortDescription = existing?.ShortDescription,
+                DietType = existing?.DietType, MealTags = string.Join(',', form.MealTags)
+            };
         }
     }
 }

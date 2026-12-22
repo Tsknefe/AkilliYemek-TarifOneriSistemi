@@ -10,6 +10,5 @@ namespace AkilliYemekTarifOneriSistemi.Services.Interfaces
         Task<Recipe?> UpdateAsync(Recipe recipe);
         Task<bool> DeleteAsync(int id);
         Task<List<Recipe>> GetAllWithCategoryAsync(string? search = null);
-
     }
 }

@@ -1,31 +1,23 @@
-using AkilliYemekTarifOneriSistemi.Data;
+using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IRecipeService _recipes;
 
-        public HomeController(ApplicationDbContext context)
-        {
-            _context = context;
-        }
+        public HomeController(IRecipeService recipes) => _recipes = recipes;
 
-        public async Task<IActionResult> Index()
-        {
-            var latestRecipes = await _context.Recipes
-                .OrderByDescending(r => r.Id)
-                .Take(3)
-                .ToListAsync();
+        public async Task<IActionResult> Index() => View(await _recipes.GetAllAsync());
 
-            return View(latestRecipes);
-        }
+        public IActionResult Privacy() => View();
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
+        [IgnoreAntiforgeryToken]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult Error() => View("Status", 500);
+
+        [IgnoreAntiforgeryToken]
+        public IActionResult Status(int id) => View(id);
     }
 }

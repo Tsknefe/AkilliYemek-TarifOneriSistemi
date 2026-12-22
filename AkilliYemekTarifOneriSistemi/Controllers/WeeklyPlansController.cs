@@ -1,11 +1,13 @@
+using System.Security.Claims;
 using AkilliYemekTarifOneriSistemi.Data;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
+using AkilliYemekTarifOneriSistemi.Services.Implementations;
+using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System.Text;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
 {
@@ -13,369 +15,130 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
     public class WeeklyPlansController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly ILogger<WeeklyPlansController> _logger;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly IWeeklyPlanService _plans;
+        private readonly IUserFoodService _food;
+        private readonly IRecipeService _recipes;
 
-        public WeeklyPlansController(ApplicationDbContext context, ILogger<WeeklyPlansController> logger, UserManager<IdentityUser> userManager)
+        public WeeklyPlansController(
+            ApplicationDbContext context, IWeeklyPlanService plans, IUserFoodService food, IRecipeService recipes)
         {
             _context = context;
-            _logger = logger;
-            _userManager = userManager;
+            _plans = plans;
+            _food = food;
+            _recipes = recipes;
         }
-        public async Task<IActionResult> Index()
+
+        private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+        public async Task<IActionResult> Index() => View(await _context.WeeklyPlans.AsNoTracking()
+            .Include(p => p.Items).ThenInclude(i => i.Recipe)
+            .Where(p => p.UserId == UserId).OrderByDescending(p => p.StartDate).ToListAsync());
+
+        public async Task<IActionResult> Preview(DateTime? start, int? seed, int? persons, bool snack = false)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var weeklyPlans = await _context.WeeklyPlans
-                .Where(wp => wp.UserId == currentUser.Id)
-                .OrderByDescending(wp => wp.StartDate)
-                .ToListAsync();
-
-            return View(weeklyPlans);
+            var preview = await _plans.PreviewAsync(UserId, start ?? DateTime.Today, seed ?? 1, persons, snack);
+            return View(preview);
         }
-        public async Task<IActionResult> Details(int? id)
+
+        [HttpPost]
+        public async Task<IActionResult> Save(string start, int seed, int persons, bool snack)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (!DateTime.TryParseExact(start, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var date)) return BadRequest();
+            var id = await _plans.SaveAsync(UserId, date, seed, persons, snack);
+            if (id == null) return RedirectToAction(nameof(Preview));
+            TempData["SuccessMessage"] = "Plan kaydedildi.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
 
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
+        [HttpPost]
+        public async Task<IActionResult> CreateEmpty()
+        {
+            var plan = new WeeklyPlan { UserId = UserId, StartDate = DateTime.Today, Title = "Kendi planım" };
+            _context.WeeklyPlans.Add(plan);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Details), new { id = plan.Id });
+        }
 
-            var weeklyPlan = await _context.WeeklyPlans
-                .Include(wp => wp.Items)
-                    .ThenInclude(item => item.Recipe)
-                .FirstOrDefaultAsync(wp => wp.Id == id && wp.UserId == currentUser.Id);
+        public async Task<IActionResult> Details(int id)
+        {
+            var plan = await _plans.GetAsync(UserId, id);
+            if (plan == null) return NotFound();
 
-            if (weeklyPlan == null)
-            {
-                return NotFound();
-            }
-
-            ViewBag.Recipes = await _context.Recipes
+            var restrictions = await _food.GetRestrictionsAsync(UserId);
+            ViewBag.Recipes = (await _recipes.GetAllAsync())
+                .Where(r => DietRules.Check(r, restrictions).IsAllowed)
                 .OrderBy(r => r.Title)
-                .Select(r => new SelectListItem
-                {
-                    Value = r.Id.ToString(),
-                    Text = r.Title
-                })
-                .ToListAsync();
-
-            return View(weeklyPlan);
+                .Select(r => new SelectListItem(r.Title, r.Id.ToString())).ToList();
+            return View(plan);
         }
 
-        public IActionResult Create()
-        {
-            var today = DateTime.Today;
-            var daysUntilMonday = ((int)DayOfWeek.Monday - (int)today.DayOfWeek + 7) % 7;
-            var nextMonday = today.AddDays(daysUntilMonday == 0 ? 7 : daysUntilMonday);
-
-            ViewBag.DefaultStartDate = nextMonday;
-            return View();
-        }
-
-        
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("StartDate,Title")] WeeklyPlan weeklyPlan)
+        public async Task<IActionResult> AddMeal(int planId, int recipeId, DayOfWeek day, string meal)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
+            var plan = await _context.WeeklyPlans.Include(p => p.Items).FirstOrDefaultAsync(p => p.Id == planId && p.UserId == UserId);
+            if (plan == null || !Meals.All.Contains(meal) || !Enum.IsDefined(day)) return NotFound();
+
+            var recipe = await _recipes.GetByIdAsync(recipeId);
+            if (recipe == null) return NotFound();
+
+            var check = DietRules.Check(recipe, await _food.GetRestrictionsAsync(UserId));
+            if (!check.IsAllowed)
             {
-                return Unauthorized();
+                TempData["ErrorMessage"] = $"{recipe.Title} plana eklenmedi: {check.Reason}.";
+                return RedirectToAction(nameof(Details), new { id = planId });
             }
 
-            if (ModelState.IsValid)
-            {
-                weeklyPlan.UserId = currentUser.Id;
-                _context.Add(weeklyPlan);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Haftalık plan başarıyla oluşturuldu! Şimdi tarifler ekleyebilirsiniz.";
-                return RedirectToAction(nameof(Details), new { id = weeklyPlan.Id });
-            }
-
-            ViewBag.DefaultStartDate = weeklyPlan.StartDate;
-            return View(weeklyPlan);
-        }
-
-        
-        
-        
-        
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddMeal(int weeklyPlanId, int recipeId, DayOfWeek dayOfWeek, string mealType)
-        {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var weeklyPlan = await _context.WeeklyPlans
-                .FirstOrDefaultAsync(wp => wp.Id == weeklyPlanId && wp.UserId == currentUser.Id);
-
-            if (weeklyPlan == null)
-            {
-                return NotFound();
-            }
-
-            var existingItem = await _context.WeeklyPlanItems
-                .FirstOrDefaultAsync(item => item.WeeklyPlanId == weeklyPlanId 
-                    && item.DayOfWeek == dayOfWeek 
-                    && item.MealType == mealType);
-
-            if (existingItem != null)
-            {
-                
-                existingItem.RecipeId = recipeId;
-            }
-            else
-            {
-                var newItem = new WeeklyPlanItem
-                {
-                    WeeklyPlanId = weeklyPlanId,
-                    RecipeId = recipeId,
-                    DayOfWeek = dayOfWeek,
-                    MealType = mealType
-                };
-                _context.WeeklyPlanItems.Add(newItem);
-            }
-
+            var item = plan.Items.FirstOrDefault(i => i.DayOfWeek == day && i.MealType == meal);
+            if (item == null) plan.Items.Add(item = new WeeklyPlanItem { DayOfWeek = day, MealType = meal });
+            item.RecipeId = recipeId;
+            item.Portions = 1;
             await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Tarif plana eklendi!";
-            return RedirectToAction(nameof(Details), new { id = weeklyPlanId });
+            return RedirectToAction(nameof(Details), new { id = planId });
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> RemoveMeal(int itemId)
+        public async Task<IActionResult> SwapMeal(int itemId, int planId)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var item = await _context.WeeklyPlanItems
-                .Include(i => i.WeeklyPlan)
-                .FirstOrDefaultAsync(i => i.Id == itemId);
-
-            if (item == null || item.WeeklyPlan.UserId != currentUser.Id)
-            {
-                return NotFound();
-            }
-
-            _context.WeeklyPlanItems.Remove(item);
-            await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Tarif plandan kaldırıldı!";
-            return RedirectToAction(nameof(Details), new { id = item.WeeklyPlanId });
+            if (!await _plans.SwapMealAsync(UserId, itemId))
+                TempData["ErrorMessage"] = "Bu öğün için uygun başka tarif bulunamadı.";
+            return RedirectToAction(nameof(Details), new { id = planId });
         }
 
-        public async Task<IActionResult> Delete(int? id)
+        [HttpPost]
+        public async Task<IActionResult> RemoveMeal(int itemId, int planId)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var weeklyPlan = await _context.WeeklyPlans
-                .Include(wp => wp.Items)
-                .FirstOrDefaultAsync(wp => wp.Id == id && wp.UserId == currentUser.Id);
-
-            if (weeklyPlan == null)
-            {
-                return NotFound();
-            }
-
-            return View(weeklyPlan);
+            await _context.WeeklyPlanItems.Where(i => i.Id == itemId && i.WeeklyPlan.UserId == UserId).ExecuteDeleteAsync();
+            return RedirectToAction(nameof(Details), new { id = planId });
         }
 
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var weeklyPlan = await _context.WeeklyPlans
-                .FirstOrDefaultAsync(wp => wp.Id == id && wp.UserId == currentUser.Id);
-
-            if (weeklyPlan != null)
-            {
-                _context.WeeklyPlans.Remove(weeklyPlan);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Haftalık plan başarıyla silindi!";
-            }
-
+            await _context.WeeklyPlans.Where(p => p.Id == id && p.UserId == UserId).ExecuteDeleteAsync();
+            TempData["SuccessMessage"] = "Plan silindi.";
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> ShoppingList(int? id)
+        public async Task<IActionResult> ShoppingList(int id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var weeklyPlan = await _context.WeeklyPlans
-                .Include(wp => wp.Items)
-                    .ThenInclude(item => item.Recipe)
-                        .ThenInclude(r => r.RecipeIngredients)
-                            .ThenInclude(ri => ri.Ingredient)
-                .FirstOrDefaultAsync(wp => wp.Id == id && wp.UserId == currentUser.Id);
-
-            if (weeklyPlan == null)
-            {
-                return NotFound();
-            }
-
-            var shoppingList = GenerateShoppingList(weeklyPlan);
-
-            ViewBag.WeeklyPlan = weeklyPlan;
-            return View(shoppingList);
+            var plan = await _plans.GetAsync(UserId, id);
+            if (plan == null) return NotFound();
+            ViewBag.Plan = plan;
+            return View(ShoppingListBuilder.Build(plan));
         }
 
-        public async Task<IActionResult> ExportCSV(int? id)
+        public async Task<IActionResult> ExportCSV(int id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var weeklyPlan = await _context.WeeklyPlans
-                .Include(wp => wp.Items)
-                    .ThenInclude(item => item.Recipe)
-                        .ThenInclude(r => r.RecipeIngredients)
-                            .ThenInclude(ri => ri.Ingredient)
-                .FirstOrDefaultAsync(wp => wp.Id == id && wp.UserId == currentUser.Id);
-
-            if (weeklyPlan == null)
-            {
-                return NotFound();
-            }
-
-            var shoppingList = GenerateShoppingList(weeklyPlan);
-
-            var csv = new StringBuilder();
-            csv.AppendLine("Malzeme,Miktar,Birim");
-            foreach (var item in shoppingList)
-            {
-                csv.AppendLine($"{item.IngredientName},{item.DisplayAmount},{item.DisplayUnit}");
-            }
-
-            var fileName = $"Alisveris_Listesi_{weeklyPlan.StartDate:yyyyMMdd}.csv";
-            var bytes = Encoding.UTF8.GetBytes(csv.ToString());
-            return File(bytes, "text/csv", fileName);
+            var plan = await _plans.GetAsync(UserId, id);
+            if (plan == null) return NotFound();
+            return File(ShoppingListBuilder.ToCsv(ShoppingListBuilder.Build(plan)), "text/csv", $"Alisveris_Listesi_{plan.StartDate:yyyyMMdd}.csv");
         }
 
-        private List<ShoppingListItem> GenerateShoppingList(WeeklyPlan weeklyPlan)
+        public async Task<IActionResult> ExportPdf(int id)
         {
-            var ingredientDict = new Dictionary<string, ShoppingListItem>();
-
-            foreach (var planItem in weeklyPlan.Items ?? new List<WeeklyPlanItem>())
-            {
-                var recipe = planItem.Recipe;
-                if (recipe?.RecipeIngredients == null) continue;
-
-                foreach (var recipeIngredient in recipe.RecipeIngredients)
-                {
-                    var ingredient = recipeIngredient.Ingredient;
-                    var ingredientName = ingredient.Name;
-                    var amount = recipeIngredient.Amount;
-                    var unit = recipeIngredient.Unit ?? ingredient.DefaultUnit ?? "g";
-
-                    decimal amountInGrams = ConvertToGrams(amount, unit);
-
-                    if (ingredientDict.ContainsKey(ingredientName))
-                    {
-                        ingredientDict[ingredientName].TotalAmountInGrams += amountInGrams;
-                        ingredientDict[ingredientName].UsedInRecipes.Add(recipe.Title);
-                    }
-                    else
-                    {
-                        ingredientDict[ingredientName] = new ShoppingListItem
-                        {
-                            IngredientName = ingredientName,
-                            TotalAmountInGrams = amountInGrams,
-                            UsedInRecipes = new List<string> { recipe.Title }
-                        };
-                    }
-                }
-            }
-
-            var shoppingList = ingredientDict.Values.ToList();
-            foreach (var item in shoppingList)
-            {
-                if (item.TotalAmountInGrams >= 1000)
-                {
-                    item.DisplayAmount = item.TotalAmountInGrams / 1000m;
-                    item.DisplayUnit = "kg";
-                }
-                else
-                {
-                    item.DisplayAmount = item.TotalAmountInGrams;
-                    item.DisplayUnit = "g";
-                }
-            }
-
-            return shoppingList.OrderBy(x => x.IngredientName).ToList();
-        }
-
-        
-        private decimal ConvertToGrams(decimal amount, string unit)
-        {
-            if (string.IsNullOrEmpty(unit)) return amount;
-
-            unit = unit.ToLower().Trim();
-
-            if (unit == "kg" || unit == "kilogram") return amount * 1000m;
-            if (unit == "g" || unit == "gram") return amount;
-            if (unit == "mg" || unit == "miligram") return amount / 1000m;
-
-            if (unit == "l" || unit == "litre") return amount * 1000m;
-            if (unit == "ml" || unit == "mililitre") return amount;
-
-            if (unit == "yemek kaşığı" || unit == "yk") return amount * 15m; 
-            if (unit == "çay kaşığı" || unit == "çk") return amount * 5m; 
-
-            if (unit == "adet")
-            {
-                
-                return amount * 100m; 
-            }
-
-            return amount;
+            var plan = await _plans.GetAsync(UserId, id);
+            if (plan == null) return NotFound();
+            return File(PlanPdf.Render(plan, ShoppingListBuilder.Build(plan)), "application/pdf", $"Haftalik_Plan_{plan.StartDate:yyyyMMdd}.pdf");
         }
     }
 }
-

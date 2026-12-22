@@ -1,108 +1,63 @@
-using AkilliYemekTarifOneriSistemi.Data;
-using AkilliYemekTarifOneriSistemi.Models;
+using System.Security.Claims;
+using AkilliYemekTarifOneriSistemi.Domain;
+using AkilliYemekTarifOneriSistemi.Models.ViewModels;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
 {
-    
-    
-    
-    
     [Authorize]
     public class UserAllergiesController : Controller
     {
-        private readonly ApplicationDbContext _context;
-        private readonly IAllergyService _allergyService;
+        private readonly IUserFoodService _food;
+        private readonly IHealthProfileService _health;
+        private readonly IIngredientService _ingredients;
 
-        public UserAllergiesController(
-            ApplicationDbContext context,
-            IAllergyService allergyService)
+        public UserAllergiesController(IUserFoodService food, IHealthProfileService health, IIngredientService ingredients)
         {
-            _context = context;
-            _allergyService = allergyService;
+            _food = food;
+            _health = health;
+            _ingredients = ingredients;
         }
 
-        
-        
-        private string? GetUserId() =>
-            User.FindFirstValue(ClaimTypes.NameIdentifier);
+        private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        
-        
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index() => View(new FoodPreferencesViewModel
         {
-            var userId = GetUserId();
-            if (userId == null) return Unauthorized();
+            Groups = (await _health.GetOrCreateProfileAsync(UserId)).AllergenGroups,
+            Allergies = await _food.GetAllergiesAsync(UserId),
+            Dislikes = await _food.GetDislikesAsync(UserId),
+            Ingredients = await _ingredients.GetAllAsync()
+        });
 
-            
-            var list = await _allergyService.GetUserAllergiesAsync(userId);
-
-            return View(list);
-        }
-
-        
-        
-        public async Task<IActionResult> Create()
-        {
-            var ingredients = await _context.Ingredients.ToListAsync();
-            ViewBag.Ingredients = ingredients;
-            return View();
-        }
-
-        
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(int ingredientId)
+        public async Task<IActionResult> Groups(Allergen[] groups)
         {
-            var userId = GetUserId();
-            if (userId == null) return Unauthorized();
-
-            
-            if (ingredientId == 0)
-            {
-                ModelState.AddModelError("", "Lütfen bir malzeme seçin");
-                ViewBag.Ingredients = await _context.Ingredients.ToListAsync();
-                return View();
-            }
-
-            
-            await _allergyService.AddAllergyAsync(userId, ingredientId);
-
+            await _food.SetAllergenGroupsAsync(UserId, groups.Where(FoodLabels.Allergens.ContainsKey).Aggregate(Allergen.None, (a, b) => a | b));
+            TempData["SuccessMessage"] = "Alerjen grupların kaydedildi.";
             return RedirectToAction(nameof(Index));
         }
 
-        
-        
-        public async Task<IActionResult> Delete(int ingredientId)
+        [HttpPost]
+        public async Task<IActionResult> Add(string kind, string name)
         {
-            var userId = GetUserId();
-            if (userId == null) return Unauthorized();
-
-            
-            var list = await _allergyService.GetUserAllergiesAsync(userId);
-
-            
-            var item = list.FirstOrDefault(x => x.IngredientId == ingredientId);
-            if (item == null) return NotFound();
-
-            return View(item);
+            var match = (await _ingredients.GetAllAsync()).FirstOrDefault(i => TurkishText.Fold(i.Name) == TurkishText.Fold(name));
+            if (match == null)
+            {
+                TempData["ErrorMessage"] = "Bu malzeme listede yok. Önerilen adlardan birini seç.";
+                return RedirectToAction(nameof(Index));
+            }
+            if (kind == "dislike") await _food.AddDislikeAsync(UserId, match.Id);
+            else await _food.AddAllergyAsync(UserId, match.Id);
+            return RedirectToAction(nameof(Index));
         }
 
-        
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int ingredientId)
+        public async Task<IActionResult> Remove(string kind, int ingredientId)
         {
-            var userId = GetUserId();
-            if (userId == null) return Unauthorized();
-
-            
-            await _allergyService.RemoveAllergyAsync(userId, ingredientId);
-
+            if (kind == "dislike") await _food.RemoveDislikeAsync(UserId, ingredientId);
+            else await _food.RemoveAllergyAsync(UserId, ingredientId);
             return RedirectToAction(nameof(Index));
         }
     }

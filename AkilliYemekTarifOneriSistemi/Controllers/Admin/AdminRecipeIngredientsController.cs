@@ -1,85 +1,56 @@
-using AkilliYemekTarifOneriSistemi.Models;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
 {
     [Authorize(Roles = "Admin")]
     public class AdminRecipeIngredientsController : Controller
     {
-        private readonly IRecipeService _recipeService;
-        private readonly IIngredientService _ingredientService;
-        private readonly IRecipeIngredientService _recipeIngredientService;
+        private readonly IRecipeService _recipes;
+        private readonly IIngredientService _ingredients;
+        private readonly IRecipeIngredientService _rows;
 
         public AdminRecipeIngredientsController(
-            IRecipeService recipeService,
-            IIngredientService ingredientService,
-            IRecipeIngredientService recipeIngredientService)
+            IRecipeService recipes, IIngredientService ingredients, IRecipeIngredientService rows)
         {
-            _recipeService = recipeService;
-            _ingredientService = ingredientService;
-            _recipeIngredientService = recipeIngredientService;
+            _recipes = recipes;
+            _ingredients = ingredients;
+            _rows = rows;
         }
 
-        [HttpGet]
         public async Task<IActionResult> Index(int recipeId)
         {
-            if (recipeId <= 0) return BadRequest("recipeId geçersiz.");
-
-            var recipe = await _recipeService.GetByIdAsync(recipeId);
+            var recipe = await _recipes.GetByIdAsync(recipeId);
             if (recipe == null) return NotFound();
-
-            ViewBag.Recipe=recipe;
-
-            ViewBag.Ingredients = new SelectList(
-                await _ingredientService.GetAllAsync(),
-                "Id",
-                "Name"
-            );
-
-            var items = await _recipeIngredientService.GetByRecipeIdAsync(recipeId);
-
-            return View(items);
+            ViewBag.Ingredients = await _ingredients.GetAllAsync();
+            return View(recipe);
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Add(int recipeId, int ingredientId, double amount, string unit)
+        public async Task<IActionResult> Add(int recipeId, string? name, string? amount, string? unit)
         {
-            if (recipeId <= 0) return BadRequest("recipeId geçersiz.");
-            if (ingredientId <= 0)
-            {
-                TempData["ErrorMessage"] = "Lütfen bir malzeme seçin.";
-                return RedirectToAction(nameof(Index), new { recipeId });
-            }
-            if (amount <= 0)
-            {
-                TempData["ErrorMessage"] = "Miktar 0'dan büyük olmalı.";
-                return RedirectToAction(nameof(Index), new { recipeId });
-            }
-            if (string.IsNullOrWhiteSpace(unit))
-            {
-                TempData["ErrorMessage"] = "Birim boş olamaz.";
-                return RedirectToAction(nameof(Index), new { recipeId });
-            }
+            var key = TurkishText.Fold(name);
+            var match = (await _ingredients.GetAllAsync()).FirstOrDefault(i => TurkishText.Fold(i.Name) == key);
 
-            await _recipeIngredientService.AddAsync(recipeId, ingredientId, amount, unit.Trim());
-
-            TempData["SuccessMessage"] = "Malzeme eklendi.";
+            if (match == null)
+                TempData["ErrorMessage"] = $"\"{name}\" malzeme listesinde yok. Önce Malzemeler sayfasından ekle.";
+            else if (!UnitConverter.TryParseQuantity(amount, out var quantity) || string.IsNullOrWhiteSpace(unit))
+                TempData["ErrorMessage"] = "Miktar ve birim gir. Örnek: 1,5 su bardağı.";
+            else
+            {
+                var row = await _rows.AddAsync(recipeId, match.Id, quantity, unit);
+                if (row.CalculatedGrams <= 0)
+                    TempData["ErrorMessage"] = $"{match.Name} eklendi ama \"{unit}\" birimi grama çevrilemedi. Besin değeri eksik kalır.";
+            }
             return RedirectToAction(nameof(Index), new { recipeId });
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Remove(int id, int recipeId)
         {
-            if (recipeId <= 0) return BadRequest("recipeId geçersiz.");
-
-            await _recipeIngredientService.DeleteAsync(id);
-
-            TempData["SuccessMessage"] = "Malzeme silindi.";
+            await _rows.DeleteAsync(id);
             return RedirectToAction(nameof(Index), new { recipeId });
         }
     }

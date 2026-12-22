@@ -1,244 +1,180 @@
 using AkilliYemekTarifOneriSistemi.Data;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
-using AkilliYemekTarifOneriSistemi.Services.DietRules;
 using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 {
     public class WeeklyPlanService : IWeeklyPlanService
     {
+        private const int MinCandidatesPerMeal = 3;
+
         private readonly ApplicationDbContext _context;
-        private readonly IHealthProfileService _healthProfileService;
-        private readonly IRecommendationService _recommendationService;
+        private readonly IRecipeService _recipes;
+        private readonly IUserFoodService _food;
+        private readonly IHealthProfileService _health;
 
         public WeeklyPlanService(
-            ApplicationDbContext context,
-            IHealthProfileService healthProfileService,
-            IRecommendationService recommendationService)
+            ApplicationDbContext context, IRecipeService recipes, IUserFoodService food, IHealthProfileService health)
         {
             _context = context;
-            _healthProfileService = healthProfileService;
-            _recommendationService = recommendationService;
+            _recipes = recipes;
+            _food = food;
+            _health = health;
         }
 
-        
-        public async Task<WeeklyPlanDto?> GenerateWeeklyPlanAsync(string userId, DateTime? startDate = null)
+        public async Task<PlanPreview?> PreviewAsync(string userId, DateTime start, int seed, int? persons = null, bool withSnack = false)
         {
-            var profile = await _healthProfileService.GetOrCreateProfileAsync(userId);
-            Console.WriteLine($"[WeeklyPlan] profileExists={(profile != null)} userId={userId}");
+            var profile = await _health.GetOrCreateProfileAsync(userId);
+            var health = _health.Summarize(profile);
+            var candidates = await GetCandidatesAsync(userId, health, start, withSnack);
+            if (candidates.Values.All(c => c.Count == 0)) return null;
 
-            var targetCalories = await _healthProfileService.GetTargetCaloriesAsync(userId);
-            Console.WriteLine($"[WeeklyPlan] targetCalories={(targetCalories.HasValue ? targetCalories.Value.ToString() : "NULL")}");
-
-            if (!targetCalories.HasValue)
+            var meals = WeeklyPlanner.Build(new PlannerInput
             {
-                Console.WriteLine("[WeeklyPlan] targetCalories is NULL -> returning null");
-                return null;
-            }
+                DailyCalories = health.Target,
+                DailyMacros = health.Macros,
+                Candidates = candidates,
+                Seed = seed
+            });
 
-            
-            var currentDiet = DietTypeNormalizer.Normalize(profile?.DietType);
+            var days = meals.GroupBy(m => m.Day).OrderBy(g => g.Key).Select(g => new PlanDay(
+                start.Date.AddDays(g.Key),
+                g.Select(m => new PlanMeal(0, m.Meal, m.Candidate.Recipe.Id, m.Candidate.Recipe.Title, m.Candidate.Recipe.ImageUrl,
+                    m.Candidate.Recipe.TotalMinutes, m.Portions, m.Calories)).ToList())).ToList();
 
-            
-            var generalRecommended = await _recommendationService.RecommendForUserAsync(
-                userId,
-                ingredientIds: new List<int>(),
-                maxCookingTime: null,
-                top: 120);
-
-            Console.WriteLine($"[WeeklyPlan] generalRecommendedCount={generalRecommended.Count}");
-
-            if (generalRecommended.Count == 0)
-            {
-                Console.WriteLine("[WeeklyPlan] generalRecommended is 0 -> returning null");
-                return null;
-            }
-
-            
-            var breakfastRecommended = await _recommendationService.RecommendForUserAsync(
-                userId,
-                ingredientIds: new List<int>(),
-                maxCookingTime: null,
-                top: 60,
-                mealType: "breakfast");
-
-            var lunchRecommended = await _recommendationService.RecommendForUserAsync(
-                userId,
-                ingredientIds: new List<int>(),
-                maxCookingTime: null,
-                top: 60,
-                mealType: "lunch");
-
-            var dinnerRecommended = await _recommendationService.RecommendForUserAsync(
-                userId,
-                ingredientIds: new List<int>(),
-                maxCookingTime: null,
-                top: 60,
-                mealType: "dinner");
-
-            Console.WriteLine($"[WeeklyPlan] breakfast={breakfastRecommended.Count} lunch={lunchRecommended.Count} dinner={dinnerRecommended.Count}");
-
-            
-            if (breakfastRecommended.Count == 0) breakfastRecommended = generalRecommended;
-            if (lunchRecommended.Count == 0) lunchRecommended = generalRecommended;
-            if (dinnerRecommended.Count == 0) dinnerRecommended = generalRecommended;
-
-            var start = (startDate ?? DateTime.Today).Date;
-
-            var weeklyPlan = new WeeklyPlanDto
-            {
-                StartDate = start,
-                EndDate = start.AddDays(6),
-                TargetDailyCalories = targetCalories.Value,
-            };
-
-            int bIndex = 0, lIndex = 0, dIndex = 0;
-
-            for (int dayOffset = 0; dayOffset < 7; dayOffset++)
-            {
-                var day = new DailyPlanDto { Date = start.AddDays(dayOffset) };
-
-                
-                var usedToday = new HashSet<int>();
-
-                var bRec = PickNextDistinct(breakfastRecommended, usedToday, ref bIndex);
-                day.Meals.Add(MapToMealItemDto("Kahvaltı", bRec));
-
-                var lRec = PickNextDistinct(lunchRecommended, usedToday, ref lIndex);
-                day.Meals.Add(MapToMealItemDto("Öğle", lRec));
-
-                var dRec = PickNextDistinct(dinnerRecommended, usedToday, ref dIndex);
-                day.Meals.Add(MapToMealItemDto("Akşam", dRec));
-
-                weeklyPlan.Days.Add(day);
-            }
-
-            return weeklyPlan;
+            return new PlanPreview(start.Date, seed, Math.Clamp(persons ?? profile.HouseholdSize, 1, 12), withSnack, health, days);
         }
 
-        private static Recipe PickNextDistinct(List<RecommendationResult> list, HashSet<int> usedIds, ref int index)
+        public async Task<int?> SaveAsync(string userId, DateTime start, int seed, int? persons = null, bool withSnack = false)
         {
-            if (list == null || list.Count == 0)
-                throw new InvalidOperationException("Öneri listesi boş.");
+            var preview = await PreviewAsync(userId, start, seed, persons, withSnack);
+            if (preview == null) return null;
 
-            for (int i = 0; i < list.Count; i++)
+            var profile = await _health.GetOrCreateProfileAsync(userId);
+            var from = start.Date;
+            var to = from.AddDays(1);
+            var existing = await _context.WeeklyPlans.Include(p => p.Items)
+                .FirstOrDefaultAsync(p => p.UserId == userId && p.StartDate >= from && p.StartDate < to);
+
+            var plan = existing ?? new WeeklyPlan { UserId = userId, StartDate = from };
+            plan.Title ??= "Haftalık plan";
+            plan.DietTypeSnapshot = DietRules.Normalize(profile.DietType);
+            plan.TargetCaloriesSnapshot = preview.Health.Target;
+            plan.Persons = preview.Persons;
+
+            await using var tx = _context.Database.IsRelational() ? await _context.Database.BeginTransactionAsync() : null;
+
+            if (existing == null) _context.WeeklyPlans.Add(plan);
+            else
             {
-                var rec = list[index % list.Count].Recipe;
-                index++;
-
-                if (rec != null && usedIds.Add(rec.Id))
-                    return rec;
-            }
-
-            
-            return list[(index - 1 + list.Count) % list.Count].Recipe;
-        }
-
-        private static MealItemDto MapToMealItemDto(string mealType, Recipe rec)
-        {
-            return new MealItemDto
-            {
-                MealType = mealType,
-                RecipeId = rec.Id,
-                RecipeName = rec.Title,
-                Description = rec.Description,
-                Calories = rec.NutritionFacts?.Calories ?? 0,
-                CookingTime = rec.CookingTime,
-                DietType = rec.DietType ?? ""
-            };
-        }
-
-        
-        public async Task<int> SaveGeneratedPlanAsync(string userId, WeeklyPlanDto dto)
-        {
-            bool exists = await _context.WeeklyPlans
-                .AnyAsync(x => x.UserId == userId && x.StartDate.Date == dto.StartDate.Date);
-
-            if (exists)
-                throw new InvalidOperationException("Bu hafta için zaten bir planınız var.");
-
-            
-            var profile = await _healthProfileService.GetOrCreateProfileAsync(userId);
-            var currentDiet = DietTypeNormalizer.Normalize(profile?.DietType);
-            var targetCalories = await _healthProfileService.GetTargetCaloriesAsync(userId) ?? 0;
-
-            var plan = new WeeklyPlan
-            {
-                UserId = userId,
-                Title = "Otomatik Haftalık Plan",
-                StartDate = dto.StartDate,
-
-                
-                DietTypeSnapshot = currentDiet,
-                TargetCaloriesSnapshot = targetCalories
-            };
-
-            _context.WeeklyPlans.Add(plan);
-            await _context.SaveChangesAsync();
-
-            foreach (var day in dto.Days)
-                foreach (var meal in day.Meals)
-                {
-                    _context.WeeklyPlanItems.Add(new WeeklyPlanItem
-                    {
-                        WeeklyPlanId = plan.Id,
-                        DayOfWeek = day.Date.DayOfWeek,
-                        MealType = meal.MealType,
-                        RecipeId = meal.RecipeId
-                    });
-                }
-
-            await _context.SaveChangesAsync();
-            return plan.Id;
-        }
-
-        public async Task<int> SaveOrReplaceGeneratedPlanAsync(string userId, WeeklyPlanDto dto)
-        {
-            var existingPlan = await _context.WeeklyPlans
-                .Include(wp => wp.Items)
-                .FirstOrDefaultAsync(x => x.UserId == userId && x.StartDate.Date == dto.StartDate.Date);
-
-            if (existingPlan != null)
-            {
-                _context.WeeklyPlanItems.RemoveRange(existingPlan.Items);
-                _context.WeeklyPlans.Remove(existingPlan);
+                _context.WeeklyPlanItems.RemoveRange(existing.Items);
                 await _context.SaveChangesAsync();
             }
 
-            
-            var profile = await _healthProfileService.GetOrCreateProfileAsync(userId);
-            var currentDiet = DietTypeNormalizer.Normalize(profile?.DietType);
-            var targetCalories = await _healthProfileService.GetTargetCaloriesAsync(userId) ?? 0;
-
-            var plan = new WeeklyPlan
-            {
-                UserId = userId,
-                Title = "Otomatik Haftalık Plan",
-                StartDate = dto.StartDate,
-
-                
-                DietTypeSnapshot = currentDiet,
-                TargetCaloriesSnapshot = targetCalories
-            };
-
-            _context.WeeklyPlans.Add(plan);
-            await _context.SaveChangesAsync();
-
-            foreach (var day in dto.Days)
+            foreach (var day in preview.Days)
                 foreach (var meal in day.Meals)
-                {
-                    _context.WeeklyPlanItems.Add(new WeeklyPlanItem
+                    plan.Items.Add(new WeeklyPlanItem
                     {
-                        WeeklyPlanId = plan.Id,
                         DayOfWeek = day.Date.DayOfWeek,
-                        MealType = meal.MealType,
-                        RecipeId = meal.RecipeId
+                        MealType = meal.Meal,
+                        RecipeId = meal.RecipeId,
+                        Portions = (decimal)meal.Portions
                     });
-                }
 
             await _context.SaveChangesAsync();
+            if (tx != null) await tx.CommitAsync();
             return plan.Id;
+        }
+
+        public Task<WeeklyPlan?> GetAsync(string userId, int planId) =>
+            _context.WeeklyPlans.AsNoTracking().AsSplitQuery()
+                .Include(p => p.Items).ThenInclude(i => i.Recipe).ThenInclude(r => r.NutritionFacts)
+                .Include(p => p.Items).ThenInclude(i => i.Recipe).ThenInclude(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient)
+                .FirstOrDefaultAsync(p => p.Id == planId && p.UserId == userId);
+
+        public async Task<bool> SwapMealAsync(string userId, int itemId)
+        {
+            var item = await _context.WeeklyPlanItems
+                .Include(i => i.WeeklyPlan).ThenInclude(p => p.Items)
+                .FirstOrDefaultAsync(i => i.Id == itemId && i.WeeklyPlan.UserId == userId);
+            if (item == null) return false;
+
+            var health = _health.Summarize(await _health.GetOrCreateProfileAsync(userId));
+            var candidates = await GetCandidatesAsync(userId, health, item.WeeklyPlan.StartDate, item.MealType == Meals.Snack);
+            if (!candidates.TryGetValue(item.MealType, out var list)) return false;
+
+            var others = list.Where(c => c.Recipe.Id != item.RecipeId).ToList();
+            var used = item.WeeklyPlan.Items.Select(i => i.RecipeId).ToHashSet();
+            var fresh = others.Where(c => !used.Contains(c.Recipe.Id)).ToList();
+            var pool = (fresh.Count > 0 ? fresh : others).Take(4).ToList();
+            if (pool.Count == 0) return false;
+
+            var pick = pool[Random.Shared.Next(pool.Count)];
+            item.RecipeId = pick.Recipe.Id;
+            item.Portions = (decimal)WeeklyPlanner.NearestPortion(pick, health.Target * Meals.Share(item.MealType));
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        private async Task<Dictionary<string, IReadOnlyList<PlanCandidate>>> GetCandidatesAsync(
+            string userId, HealthSummary health, DateTime start, bool withSnack)
+        {
+            var restrictions = await _food.GetRestrictionsAsync(userId);
+            var taste = await _food.GetTasteAsync(userId);
+            var recent = await RecentlyEatenAsync(userId, start);
+
+            var allowed = (await _recipes.GetAllAsync())
+                .Where(r => DietRules.Check(r, restrictions).IsAllowed)
+                .Where(r => r.PerServing() is { Calories: > 0 })
+                .ToList();
+
+            var result = new Dictionary<string, IReadOnlyList<PlanCandidate>>();
+            foreach (var meal in withSnack ? Meals.All : Meals.Main)
+            {
+                var share = Meals.Share(meal);
+                var tagged = allowed.Where(r => r.HasMealTag(Meals.Tag(meal))).ToList();
+                if (tagged.Count < MinCandidatesPerMeal && meal != Meals.Snack)
+                    tagged = tagged.Union(meal == Meals.Breakfast
+                        ? allowed.Where(r => string.IsNullOrWhiteSpace(r.MealTags))
+                        : allowed.Where(r => !r.HasMealTag("breakfast") && !r.HasMealTag("snack"))).ToList();
+                if (tagged.Count == 0 && meal != Meals.Snack) tagged = allowed;
+
+                var request = new ScoringRequest
+                {
+                    ServingCalories = health.Target * share,
+                    ServingMacros = new MacroTarget(health.Macros.Protein * share, health.Macros.Fat * share, health.Macros.Carbs * share),
+                    Taste = taste,
+                    DaysSinceEaten = recent
+                };
+
+                result[meal] = tagged
+                    .Select(r => RecipeScorer.Score(r, request)!)
+                    .OrderByDescending(s => s.Score).ThenBy(s => s.Recipe.Id)
+                    .Take(40)
+                    .Select(s =>
+                    {
+                        var n = s.Recipe.PerServing()!;
+                        return new PlanCandidate(s.Recipe, s.Score, n.Calories, n.Protein, n.Fat, n.Carbs,
+                            s.Recipe.RecipeIngredients.Where(ri => !RecipeScorer.IsPantry(ri)).Select(ri => ri.IngredientId).ToArray());
+                    })
+                    .ToList();
+            }
+            return result;
+        }
+
+        private async Task<Dictionary<int, int>> RecentlyEatenAsync(string userId, DateTime start)
+        {
+            var from = start.Date.AddDays(-14);
+            var plans = await _context.WeeklyPlans.AsNoTracking().Include(p => p.Items)
+                .Where(p => p.UserId == userId && p.StartDate >= from && p.StartDate < start.Date)
+                .ToListAsync();
+
+            return plans.SelectMany(p => p.Items.Select(i => (i.RecipeId, Days: (start.Date - p.DateOf(i.DayOfWeek)).Days)))
+                .Where(x => x.Days > 0)
+                .GroupBy(x => x.RecipeId)
+                .ToDictionary(g => g.Key, g => g.Min(x => x.Days));
         }
     }
 }

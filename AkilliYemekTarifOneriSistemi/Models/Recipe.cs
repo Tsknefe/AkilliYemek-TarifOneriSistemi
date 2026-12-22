@@ -1,129 +1,65 @@
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace AkilliYemekTarifOneriSistemi.Models
 {
-    
-    
-    
-    
     public class Recipe
     {
-        
-        
-        
         public int Id { get; set; }
 
-        
-        
-        
-
-        
-        
-        
-        [StringLength(100, ErrorMessage = "Tarif Adı En Fazla 100 Karakter Olmalıdır...")]
+        [StringLength(100, ErrorMessage = "Tarif adı en fazla 100 karakter olabilir")]
         public string? Name { get; set; }
 
-        
-        
-        
-        [StringLength(500, ErrorMessage = "Açıklama En Fazla 500 Karakter İçermelidir...")]
-        public string? Description { get; set; }
-
-        
-        
-        
-        [Range(1, 300, ErrorMessage = "Pişirme Süresi 1-300 Dakika Arasında Olmalıdır...")]
-        public int CookingTime { get; set; }
-
-        
-        
-        
-        [Range(1, 20, ErrorMessage = "Servis Sayısı 1-20 Arasında olmalıdır...")]
-        public int? Servings { get; set; }
-
-        
-        
-        
-        public string? DietType { get; set; }
-
-        
-        
-        
-        [StringLength(2000, ErrorMessage = "Hazırlanış en fazla 2000 karakter olmalıdır.")]
-        public string? Instructions { get; set; }
-
-        
-        
-        
-        public string? ImagePath { get; set; }
-
-        
-        
-        
-        public NutritionFacts? NutritionFacts { get; set; }
-
-        
-        
-        
-
-        
-        
-        
-        
         [Required(ErrorMessage = "Tarif başlığı zorunludur")]
+        [StringLength(100, ErrorMessage = "Tarif başlığı en fazla 100 karakter olabilir")]
         public string Title { get; set; } = string.Empty;
 
-        
-        
-        
+        [StringLength(500, ErrorMessage = "Açıklama en fazla 500 karakter olabilir")]
+        public string? Description { get; set; }
+
         public string? ShortDescription { get; set; }
 
-        
-        
-        
-        public string? ImageUrl { get; set; }
+        [Range(1, 300, ErrorMessage = "Pişirme süresi 1-300 dakika arasında olmalıdır")]
+        public int CookingTime { get; set; }
 
-        
-        
-        
         public int? PreparationTimeMinutes { get; set; }
 
-        
-        
-        
+        [Range(1, 20, ErrorMessage = "Porsiyon sayısı 1-20 arasında olmalıdır")]
+        public int? Servings { get; set; }
+
+        public string? DietType { get; set; }
+
+        [StringLength(4000, ErrorMessage = "Hazırlanışı en fazla 4000 karakter olabilir")]
+        public string? Instructions { get; set; }
+
+        public string? ImagePath { get; set; }
+        public string? ImageUrl { get; set; }
         public string? Difficulty { get; set; }
+        public string? MealTags { get; set; }
 
-        
-        
-        
         public int? CategoryId { get; set; }
-
-        
-        
-        
         public Category? Category { get; set; }
+        public NutritionFacts? NutritionFacts { get; set; }
 
-        public String? MealTags { get; set; }
-
-        
-        
-        
-
-        
-        
-        
-        
         public ICollection<RecipeIngredient> RecipeIngredients { get; set; } = new List<RecipeIngredient>();
-
-        
-        
-        
         public ICollection<RecipeTag> RecipeTags { get; set; } = new List<RecipeTag>();
-
-        
-        
-        
         public ICollection<FavoriteRecipe> FavoriteRecipes { get; set; } = new List<FavoriteRecipe>();
+        public ICollection<RecipeRating> Ratings { get; set; } = new List<RecipeRating>();
+
+        public int TotalMinutes => CookingTime + (PreparationTimeMinutes ?? 0);
+
+        public ServingNutrition? PerServing()
+        {
+            if (NutritionFacts is not { Calories: > 0 } n) return null;
+            double s = Math.Max(1, Servings ?? 1);
+            return new ServingNutrition(n.Calories / s, n.Protein / s, n.Fat / s, n.Carbs / s, n.Fiber / s, n.Sugar / s,
+                n.Coverage >= Models.NutritionFacts.ReliableCoverage);
+        }
+
+        public bool HasMealTag(string tag) => (MealTags ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(tag, StringComparer.OrdinalIgnoreCase);
+
+        public IEnumerable<string> Steps() => (Instructions ?? "")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 }

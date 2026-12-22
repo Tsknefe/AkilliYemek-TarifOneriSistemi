@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using AkilliYemekTarifOneriSistemi.Data;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 
 namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 {
-
     public class IngredientService : IIngredientService
     {
         private readonly ApplicationDbContext _context;
@@ -17,7 +17,9 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
         public async Task<List<Ingredient>> GetAllAsync(string? search = null)
         {
-            return await _context.Ingredients.ToListAsync();
+            var all = await _context.Ingredients.AsNoTracking().OrderBy(i => i.Name).ToListAsync();
+            var key = TurkishText.Fold(search);
+            return key.Length == 0 ? all : all.Where(i => TurkishText.Fold(i.Name).Contains(key)).ToList();
         }
 
         public async Task<Ingredient?> GetByIdAsync(int id)
@@ -27,15 +29,10 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
         public async Task<Ingredient> CreateAsync(Ingredient ingredient)
         {
+            ingredient.ApplyCatalog();
             _context.Ingredients.Add(ingredient);
             await _context.SaveChangesAsync();
             return ingredient;
-        }
-
-        public async Task UpdateAsync(Ingredient ingredient)
-        {
-            _context.Ingredients.Update(ingredient);
-            await _context.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(int id)

@@ -1,167 +1,86 @@
+using System.Security.Claims;
 using AkilliYemekTarifOneriSistemi.Data;
-using AkilliYemekTarifOneriSistemi.Models;
+using AkilliYemekTarifOneriSistemi.Domain;
+using AkilliYemekTarifOneriSistemi.Models.ViewModels;
+using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
 {
-    
-    
     public class RecipesController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly ILogger<RecipesController> _logger;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly IRecipeService _recipes;
+        private readonly IUserFoodService _food;
 
-        public RecipesController(
-            ApplicationDbContext context,
-            ILogger<RecipesController> logger,
-            UserManager<IdentityUser> userManager)
+        public RecipesController(ApplicationDbContext context, IRecipeService recipes, IUserFoodService food)
         {
             _context = context;
-            _logger = logger;
-            _userManager = userManager;
+            _recipes = recipes;
+            _food = food;
         }
 
-        public async Task<IActionResult> Index()
-        {
-            var recipes = await _context.Recipes
-                .Include(r => r.Category) 
-                .Include(r => r.RecipeTags)
-                    .ThenInclude(rt => rt.Tag) 
-                .OrderByDescending(r => r.Id)
-                .ToListAsync();
+        private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            return View(recipes);
+        public async Task<IActionResult> Index(string? q, string? meal, string? diet, int? minutes)
+        {
+            var tag = Meals.FromTag(meal) is { } m ? Meals.Tag(m) : null;
+            var restriction = FoodRestrictions.None with { Diet = DietRules.Normalize(diet) };
+
+            var recipes = (await _recipes.GetAllAsync(q))
+                .Where(r => tag == null || r.HasMealTag(tag))
+                .Where(r => minutes is not > 0 || r.TotalMinutes <= minutes)
+                .Where(r => DietRules.Check(r, restriction).IsAllowed)
+                .ToList();
+            return View(new RecipeListViewModel { Recipes = recipes, Query = q, Meal = tag, Diet = diet, Minutes = minutes });
         }
 
-        
-        public async Task<IActionResult> Details(int? id)
+        public async Task<IActionResult> Details(int id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            var recipe = await _recipes.GetByIdAsync(id);
+            if (recipe == null) return NotFound();
 
-            var recipe = await _context.Recipes
-                .Include(r => r.Category)
-                .Include(r => r.RecipeTags)
-                    .ThenInclude(rt => rt.Tag)
-                .Include(r => r.RecipeIngredients)
-                    .ThenInclude(ri => ri.Ingredient)
-                .FirstOrDefaultAsync(r => r.Id == id);
-
-            if (recipe == null)
+            var ratings = await _context.RecipeRatings.AsNoTracking().Where(r => r.RecipeId == id).ToListAsync();
+            var vm = new RecipeDetailsViewModel
             {
-                return NotFound();
-            }
-
-            if (User.Identity?.IsAuthenticated == true)
+                Recipe = recipe,
+                RatingCount = ratings.Count,
+                AverageRating = ratings.Count > 0 ? ratings.Average(r => r.Score) : null,
+                Allergens = recipe.RecipeIngredients.Aggregate(Allergen.None, (a, ri) => a | ri.Ingredient.Allergens),
+                AllergensComplete = recipe.RecipeIngredients.Count > 0 && recipe.RecipeIngredients.All(ri => ri.Ingredient.IsClassified)
+            };
+            if (UserId is { } userId)
             {
-                var currentUser = await _userManager.GetUserAsync(User);
-                if (currentUser != null)
-                {
-                    var isFavorite = await _context.FavoriteRecipes
-                        .AnyAsync(fr => fr.UserId == currentUser.Id && fr.RecipeId == recipe.Id);
-                    ViewBag.IsFavorite = isFavorite;
-                }
+                vm.IsFavorite = await _context.FavoriteRecipes.AnyAsync(f => f.UserId == userId && f.RecipeId == id);
+                vm.MyRating = ratings.FirstOrDefault(r => r.UserId == userId)?.Score;
+                vm.Safety = DietRules.Check(recipe, await _food.GetRestrictionsAsync(userId));
             }
-            else
-            {
-                ViewBag.IsFavorite = false;
-            }
-
-            return View(recipe);
+            return View(vm);
         }
 
-        [HttpPost]
-        [Authorize]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddFavorite(int id)
+        [Authorize, HttpPost]
+        public async Task<IActionResult> Favorite(int id, bool on)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var recipe = await _context.Recipes.FindAsync(id);
-            if (recipe == null)
-            {
-                return NotFound();
-            }
-
-            var existingFavorite = await _context.FavoriteRecipes
-                .FirstOrDefaultAsync(fr => fr.UserId == currentUser.Id && fr.RecipeId == id);
-
-            if (existingFavorite == null)
-            {
-                var favorite = new FavoriteRecipe
-                {
-                    UserId = currentUser.Id,
-                    RecipeId = id,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                _context.FavoriteRecipes.Add(favorite);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Tarif favorilerinize eklendi!";
-            }
-            else
-            {
-                TempData["InfoMessage"] = "Bu tarif zaten favorilerinizde.";
-            }
-
+            if (!await _food.SetFavoriteAsync(UserId!, id, on)) return NotFound();
+            TempData["SuccessMessage"] = on ? "Tarif favorilerine eklendi." : "Tarif favorilerinden çıkarıldı.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        [HttpPost]
-        [Authorize]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> RemoveFavorite(int id)
+        [Authorize, HttpPost]
+        public async Task<IActionResult> Rate(int id, int score)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var favorite = await _context.FavoriteRecipes
-                .FirstOrDefaultAsync(fr => fr.UserId == currentUser.Id && fr.RecipeId == id);
-
-            if (favorite != null)
-            {
-                _context.FavoriteRecipes.Remove(favorite);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Tarif favorilerinizden çıkarıldı.";
-            }
-
+            if (!await _food.RateAsync(UserId!, id, score)) return NotFound();
+            TempData["SuccessMessage"] = $"{score} yıldız kaydedildi. Önerilerin buna göre güncellenecek.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
         [Authorize]
         public async Task<IActionResult> Favorites()
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-            if (currentUser == null)
-            {
-                return Unauthorized();
-            }
-
-            var favoriteRecipes = await _context.FavoriteRecipes
-                .Where(fr => fr.UserId == currentUser.Id)
-                .Include(fr => fr.Recipe)
-                    .ThenInclude(r => r.Category)
-                .Include(fr => fr.Recipe)
-                    .ThenInclude(r => r.RecipeTags)
-                        .ThenInclude(rt => rt.Tag)
-                .OrderByDescending(fr => fr.CreatedAt)
-                .Select(fr => fr.Recipe)
-                .ToListAsync();
-
-            return View(favoriteRecipes);
+            var ids = (await _context.FavoriteRecipes.Where(f => f.UserId == UserId).Select(f => f.RecipeId).ToListAsync()).ToHashSet();
+            return View((await _recipes.GetAllAsync()).Where(r => ids.Contains(r.Id)).ToList());
         }
     }
 }
