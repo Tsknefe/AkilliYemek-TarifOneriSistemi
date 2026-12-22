@@ -2,10 +2,13 @@ namespace MarketFiyatlari
 {
     public sealed record MarketProduct(string Name, string Market, decimal Price, DateTime SeenAt);
 
-    /// Bir marketin sitesini okuyan toplayıcı. Yeni market eklemek için bu arayüzü uygulayan bir sınıf yazmak yeterlidir.
+    /// Bir marketin fiyatlarını okuyan toplayıcı. Yeni market eklemek için bu arayüzü uygulayan bir sınıf yazmak yeterlidir.
     public interface IMarketCrawler
     {
         string Market { get; }
+
+        /// Fiyatın okunduğu yer. Marketin kendi sitesi değilse ekranda bu ad kaynak olarak gösterilir.
+        string Source { get; }
         Uri Site { get; }
         IReadOnlyList<string> Aisles { get; }
 
@@ -28,5 +31,9 @@ namespace MarketFiyatlari
         public double PauseSeconds { get; set; } = 3;
         public int MaxPagesPerAisle { get; set; } = 25;
         public string SokUrl { get; set; } = "https://www.sokmarket.com.tr/";
+
+        /// Diğer zincirler hepsihal.com üzerinden gelir. Satırların çoğu TÜBİTAK'ın marketfiyati.org.tr verisidir ve yazılı izin ister, izin alınmadan açma.
+        public bool HepsiHal { get; set; }
+        public string HepsiHalUrl { get; set; } = "https://hepsihal.com/";
     }
 }

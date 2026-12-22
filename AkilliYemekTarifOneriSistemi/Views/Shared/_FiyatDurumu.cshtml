@@ -1,5 +1,6 @@
 @model FeedState
 @{
+    var sources = Model.Now.Sources.DistinctBy(s => s.Source).ToList();
     var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
     string When(DateTime utc)
     {
@@ -13,6 +14,6 @@
     <p class="tazelik num" role="status" data-tazele="@(Model.Now.Working ? Url.Action("Status", "Prices") : null)">
         @if (Model.Now.Working) { <i class="donen" aria-hidden="true"></i><span>Fiyatlar okunuyor, <b data-kalan>@Model.Now.Done/@Model.Now.Total</b> reyon tamam.</span> }
         else if (Model.Last is { } last) { <span>Son güncelleme @When(last).</span> }
-        <span>Kaynak: @foreach (var (s, n) in Model.Now.Sources.Select((s, n) => (s, n))) { <text>@(n > 0 ? ", " : "")</text><a href="@s.Site" rel="noopener">@s.Market</a> }</span>
+        <span>Kaynak: @foreach (var (s, n) in sources.Select((s, n) => (s, n))) { <a href="@s.Site" rel="noopener">@s.Source</a>@(n < sources.Count - 1 ? "," : "") }</span>
     </p>
 }

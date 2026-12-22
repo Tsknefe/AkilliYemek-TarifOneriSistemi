@@ -98,10 +98,16 @@ builder.Services.AddSingleton(crawl);
 builder.Services.AddHttpClient("market", http =>
 {
     http.Timeout = TimeSpan.FromSeconds(45);
-    http.DefaultRequestHeaders.UserAgent.ParseAdd($"{SokCrawler.Agent}/7.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
+    http.DefaultRequestHeaders.UserAgent.ParseAdd($"{SokCrawler.Agent}/8.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
     http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("tr");
 }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(10) });
 builder.Services.AddSingleton<IMarketCrawler>(sp => new SokCrawler(sp.GetRequiredService<IHttpClientFactory>().CreateClient("market"), crawl));
+if (crawl.HepsiHal)
+{
+    builder.Services.AddSingleton(sp => new HepsiHalBoard(sp.GetRequiredService<IHttpClientFactory>().CreateClient("market"), crawl));
+    foreach (var (slug, market) in HepsiHalCrawler.Chains)
+        builder.Services.AddSingleton<IMarketCrawler>(sp => new HepsiHalCrawler(sp.GetRequiredService<HepsiHalBoard>(), slug, market));
+}
 builder.Services.AddSingleton<MarketPriceFeed>();
 builder.Services.AddSingleton<IMarketPriceFeed>(sp => sp.GetRequiredService<MarketPriceFeed>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MarketPriceFeed>());

@@ -20,6 +20,7 @@ namespace MarketFiyatlari
         }
 
         public string Market => "ŞOK";
+        public string Source => Market;
         public Uri Site => new(_options.SokUrl);
         public IReadOnlyList<string> Aisles { get; } = new[]
         {

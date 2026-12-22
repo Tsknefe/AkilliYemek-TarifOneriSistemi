@@ -98,7 +98,8 @@ Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kal
 `MarketFiyatlari` ayrı bir sınıf kitaplığıdır ve web projesinden bağımsızdır. Uygulama onu arka planda çalıştırır, okunan ürün adını `ProductMatcher` ile malzemeye ve pakete çevirir, emin olmadığı ürünü atlar.
 
 - Kendini `PorsiyonBot` adıyla tanıtır, her okumadan önce `robots.txt` dosyasına bakar, sayfalar arasında 3 saniye bekler. Site reddederse durur ve bir gün denemez.
-- Şu an yalnızca ŞOK okunur. Aralık 2026'da bakıldığında Migros, A101 ve CarrefourSA kullanım koşulları otomatik veri toplamayı veya içeriğin izinsiz kullanılmasını yasaklıyordu, bu yüzden eklenmedi.
+- Varsayılan olarak yalnızca ŞOK okunur. Aralık 2026'da bakıldığında Migros, A101 ve CarrefourSA kullanım koşulları otomatik veri toplamayı veya içeriğin izinsiz kullanılmasını yasaklıyordu, bu yüzden siteleri okunmaz.
+- A101, BİM, CarrefourSA, Migros ve Tarım Kredi için `HepsiHalCrawler` hazırdır, [hepsihal.com](https://hepsihal.com/api-policy) açık API'sinden günlük fiyat alır. **Kapalı gelir:** satırların çoğu TÜBİTAK'ın marketfiyati.org.tr verisidir, orası yazılı izin ister ve HepsiHal kaynağın şartlarının ayrıca geçerli olduğunu belirtir. İzin alındıktan sonra `Prices:Market:HepsiHal=true` ile açılır.
 - Yeni market eklemek için `IMarketCrawler` arayüzünü uygulayan bir sınıf yaz ve `Program.cs` içinde kaydet. Önce o sitenin koşullarının izin verdiğinden emin ol.
 
 | Ayar (`Prices:Market:`) | Anlamı | Varsayılan |
@@ -107,6 +108,7 @@ Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kal
 | `RefreshHours` | Okumalar arası süre | 6 |
 | `PauseSeconds` | Sayfalar arası bekleme | 3 |
 | `MaxPagesPerAisle` | Reyon başına en çok sayfa | 25 |
+| `HepsiHal` | Diğer zincirler, yazılı izin alındıktan sonra açılır | `false` |
 
 ## Sınırlar
 

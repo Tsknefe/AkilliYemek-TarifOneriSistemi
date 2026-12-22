@@ -62,7 +62,7 @@ Su=
 """;
 
         private const string Blocked = """
-galeta,aromalı,çikolatalı,çikolata,meyveli,çilekli,muzlu,kakaolu,ballı,fındıklı,bebek,mama,maması,kedi,köpek,kuş,şampuan,sabun,sabunu,duş,krem,kremi,cips,cipsi,kraker,krakeri,
+galeta,kırık,aromalı,çikolatalı,çikolata,meyveli,çilekli,muzlu,kakaolu,ballı,fındıklı,bebek,mama,maması,kedi,köpek,kuş,şampuan,sabun,sabunu,duş,krem,kremi,cips,cipsi,kraker,krakeri,
 bisküvi,bisküvisi,kek,keki,gofret,şekerleme,şekeri,lokum,helva,helvası,çorba,çorbası,harcı,harç,çeşni,çeşnisi,çeşnili,sos,sosu,soslu,ezme,ezmesi,reçel,reçeli,marmelat,
 turşu,turşusu,konserve,konservesi,közlenmiş,kızartmalık,kızartma,kroket,pane,nugget,şnitzel,döner,köfte,köftesi,sandviç,pizza,börek,böreği,mantı,puding,dondurma,içecek,içeceği,
 nektar,nektarı,suyu,suda,çay,çayı,tozu,deterjan,deterjanı,kolonya,losyon,vitamin,kapsül,tohumu,fide,fidesi,saksı,oyuncak,kalıbı,marine,salata,salatası,karışık,karışım,karışımı,

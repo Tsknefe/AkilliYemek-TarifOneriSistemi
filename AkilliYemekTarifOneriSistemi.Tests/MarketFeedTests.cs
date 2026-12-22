@@ -87,6 +87,8 @@ public class MarketFeedTests
     [InlineData("Zeytin", "Zeytin Ezmesi 180 g")]
     [InlineData("Zeytin", "Zeytinyağı 1 L")]
     [InlineData("Pirinç", "Pirinç Patlağı 100 g")]
+    [InlineData("Pirinç", "Ovadan Kırık Pirinç 1 Kg")]
+    [InlineData("Kuru fasulye", "Bizim Vatan Haşlanmış Kuru Fasulye 800 Gr")]
     [InlineData("Şeker", "Şekerli Vanilin 5 g")]
     [InlineData("Yumurta sarısı", "Yumurta 15'li")]
     [InlineData("Dana kıyma", "Dana Kıyma")]
@@ -195,5 +197,84 @@ public class MarketFeedTests
         var closed = new Shop { Robots = "User-agent: *\nDisallow: /" };
         await using (var web = With(second, closed)) Assert.Empty(await RowsAfter(web, f => f.Status.Failed && !f.Status.Working));
         Assert.Single(closed.Asked);
+    }
+
+    private static string Row(string chain, string name, string price, string unit, string date, string amount = "null", string packUnit = "null") =>
+        $$"""{"productSlug":"x","chainSlug":"{{chain}}","price":"{{price}}","unit":"{{unit}}","recordedDate":"{{date}}","productNameRaw":"{{name}}","productUrl":"https://marketfiyati.org.tr/","variant":{"fat":null,"kind":null,"packageAmount":{{amount}},"packageUnit":{{packUnit}} } }""";
+
+    private static string Board(params string[] rows) => $$"""{"items":[{"productSlug":"x","productName":"X","unit":"kg","chains":[{{string.Join(",", rows)}}]}]}""";
+
+    [Theory]
+    [InlineData("Safya Ayçiçek Yağı Pet 5 Lt", "85.80", "litre", "5", "\"litre\"", 429)]
+    [InlineData("Emin %20 Yağlı Dana Kıyma 400 Gr", "825.00", "kg", "0.4", "\"kg\"", 330)]
+    [InlineData("Tarım Kredi Fasulye 8 Mm 2.5 Kg", "139.60", "kg", "2.5", "\"kg\"", 349)]
+    [InlineData("Domates Kg", "62.95", "kg", "null", "null", 62.95)]
+    [InlineData("Yumurta M Boy 53-62 Gr 30 Adet", "5.97", "adet", "0.062", "\"kg\"", 179.1)]
+    [InlineData("Süt 4x200 Ml", "50.00", "litre", "0.2", "\"litre\"", 0)]
+    [InlineData("Süt 6'lı 200 Ml", "50.00", "litre", "0.2", "\"litre\"", 0)]
+    [InlineData("Peynir 500 Gr", "200.00", "kg", "1", "\"kg\"", 0)]
+    [InlineData("Yumurta Organik", "9.00", "adet", "null", "null", 0)]
+    public void Birim_fiyat_paket_fiyatina_cevrilir(string name, string price, string unit, string amount, string packUnit, double expected)
+    {
+        var found = HepsiHalBoard.Parse(Board(Row("bim", name, price, unit, "2026-12-22", amount, packUnit)), DateTime.UtcNow)["bim"].ToList();
+        if (expected == 0) Assert.Empty(found);
+        else Assert.Equal((decimal)expected, Assert.Single(found).Price);
+    }
+
+    [Fact]
+    public void Fiyatin_tarihi_kaynaktaki_gundur()
+    {
+        var now = new DateTime(2026, 12, 22, 22, 30, 0, DateTimeKind.Utc);
+        var rows = HepsiHalBoard.Parse(Board(Row("a101", "Domates Kg", "89.50", "kg", "2026-12-23"), Row("bim", "Domates Kg", "89.00", "kg", "2026-12-21")), now);
+        Assert.Equal(now, rows["a101"].Single().SeenAt);
+        Assert.Equal(new DateTime(2026, 12, 21, 9, 0, 0), rows["bim"].Single().SeenAt);
+    }
+
+    private sealed class Api(string body) : HttpMessageHandler
+    {
+        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Asked = new();
+        private readonly Shop _shop = new();
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (request.RequestUri!.Host != "hal.test") return new HttpMessageInvoker(_shop, false).SendAsync(request, ct);
+            Asked.Enqueue(request.RequestUri.PathAndQuery);
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+        }
+    }
+
+    [Fact]
+    public async Task Izinli_kaynak_acilinca_butun_zincirler_tek_istekle_gelir_kapaninca_silinir()
+    {
+        await using var app = new AppFactory();
+        var today = DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd");
+        var api = new Api(Board(new[] { "a101", "bim", "carrefour", "migros", "tarim_kredi", "sok" }.Select((c, i) => Row(c, "Domates 1 Kg", $"{60 + i}.50", "kg", today, "1", "\"kg\"")).ToArray()));
+        Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> Web(bool open) => app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Prices:Market:Enabled", "true");
+            b.UseSetting("Prices:Market:SokUrl", "http://market.test/");
+            b.UseSetting("Prices:Market:PauseSeconds", "0");
+            b.UseSetting("Prices:Market:HepsiHalUrl", "http://hal.test/");
+            if (open) b.UseSetting("Prices:Market:HepsiHal", "true");
+            b.ConfigureTestServices(s => s.Configure<HttpClientFactoryOptions>("market", o => o.HttpMessageHandlerBuilderActions.Add(x => x.PrimaryHandler = api)));
+        });
+
+        await using (var web = Web(true))
+        {
+            var rows = await RowsAfter(web, f => !f.Status.Working && f.Status.Total == 12 && f.Status.Done == 12);
+            Assert.Equal(new[] { "A101", "BİM", "CarrefourSA", "Migros", "Tarım Kredi", "ŞOK" }.Order(), rows.Where(r => r.Ingredient.Name == "Domates").Select(r => r.Market).Order());
+            Assert.Equal("/api/v1/prices/retail-board", Assert.Single(api.Asked));
+            var page = WebUtility.HtmlDecode(await web.CreateClient().GetStringAsync("/Home/Sources"));
+            Assert.Contains("HepsiHal", page);
+            Assert.Contains("marketfiyati.org.tr", page);
+        }
+        await using (var web = Web(false))
+        {
+            _ = web.CreateClient();
+            using var scope = web.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            for (var i = 0; i < 100 && await db.MarketPrices.AnyAsync(p => p.Market != "ŞOK"); i++) await Task.Delay(100);
+            Assert.All(await db.MarketPrices.Select(p => p.Market).ToListAsync(), m => Assert.Equal("ŞOK", m));
+            Assert.Single(api.Asked);
+        }
     }
 }
