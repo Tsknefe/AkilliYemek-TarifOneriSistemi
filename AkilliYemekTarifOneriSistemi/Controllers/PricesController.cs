@@ -5,10 +5,12 @@ using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 using AkilliYemekTarifOneriSistemi.Models.ViewModels;
 using AkilliYemekTarifOneriSistemi.Services;
+using AkilliYemekTarifOneriSistemi.Services.Ai;
 using AkilliYemekTarifOneriSistemi.Services.Implementations;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Controllers
@@ -64,6 +66,15 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             if (planId is { } p && await _plans.GetAsync(UserId, p) is { } plan)
                 ViewBag.Need = ShoppingListBuilder.Build(plan).FirstOrDefault(x => x.IngredientId == id);
             return PartialView("_Item", await _prices.ForItemAsync(id));
+        }
+
+        /// Kullanıcı düğmeye basınca internette arar. Sonuç saklanmaz.
+        [HttpPost, EnableRateLimiting("ai"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Search(int id, [FromServices] IWebSearch web, CancellationToken ct)
+        {
+            var name = await _context.Ingredients.Where(i => i.Id == id).Select(i => i.Name).FirstOrDefaultAsync(ct);
+            if (name == null || !web.IsConfigured) return NotFound();
+            return PartialView("_Ara", await web.PricesAsync(name, ct));
         }
 
         /// Açık sayfa, okuma bitene kadar buraya sorar.

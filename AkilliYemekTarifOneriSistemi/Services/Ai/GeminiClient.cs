@@ -17,6 +17,8 @@ namespace AkilliYemekTarifOneriSistemi.Services.Ai
     {
         public string ApiKey { get; set; } = "";
         public string Model { get; set; } = "gemini-3.8-flash";
+        /// Market fiyatı araması için ayrı model. Boşsa Model kullanılır.
+        public string SearchModel { get; set; } = "";
         public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com/v1beta/";
         public int TimeoutSeconds { get; set; } = 20;
     }

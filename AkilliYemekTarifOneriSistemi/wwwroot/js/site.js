@@ -159,6 +159,24 @@
 
   dialog?.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
+  dialog?.addEventListener("submit", async e => {
+    const form = e.target.closest("[data-ara]");
+    if (!form) return;
+    e.preventDefault();
+    const out = $("[data-ara-sonuc]", form.parentElement);
+    form.hidden = true;
+    out.innerHTML = '<p class="tazelik"><i class="donen" aria-hidden="true"></i><span>İnternette aranıyor, yarım dakika sürebilir.</span></p>';
+    try {
+      const res = await fetch(form.action, { method: "POST", body: new FormData(form) });
+      out.innerHTML = res.ok ? await res.text()
+        : res.status === 429 ? "<p>Çok sık arama yapıldı. Bir dakika sonra tekrar dene.</p>" : "<p>Arama yapılamadı. Tekrar dene.</p>";
+      form.hidden = res.ok;
+    } catch {
+      out.innerHTML = "<p>Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.</p>";
+      form.hidden = false;
+    }
+  });
+
   const shop = $("[data-shop]");
   if (shop) {
     const key = "alisveris-" + shop.dataset.shop;

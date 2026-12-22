@@ -1,0 +1,13 @@
+@using AkilliYemekTarifOneriSistemi.Services.Ai
+@model WebSearchResult
+@if (Model.Answer is { } a)
+{
+    <h3>İnternette bulunanlar</h3>
+    <p class="web-yanit" lang="tr">@a.Text</p>
+    <p class="hint">Yanıtı Google Gemini arama sonuçlarından yazdı, hatalı veya eski olabilir. Almadan önce kaynağa bak. Bu fiyatlar sepet tutarına katılmaz.</p>
+    <p class="web-kaynak">Kaynaklar: @for (var n = 0; n < a.Sources.Count; n++) { <a href="@a.Sources[n].Url" target="_blank" rel="noopener">@a.Sources[n].Title</a>@(n < a.Sources.Count - 1 ? "," : "") }</p>
+    @if (!string.IsNullOrWhiteSpace(a.Suggestions)) { <iframe class="web-oneri" title="Google arama önerileri" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="@("<base target=\"_blank\">" + a.Suggestions)"></iframe> }
+}
+else if (Model.Limited) { <p>İnternet araması şu an kullanılamıyor. Günlük arama hakkı dolmuş olabilir, daha sonra tekrar dene.</p> }
+else if (Model.Failed) { <p>Arama yapılamadı. Biraz sonra tekrar dene.</p> }
+else { <p>İnternette güncel ve kaynağı belli bir fiyat bulunamadı.</p> }

@@ -79,6 +79,11 @@ builder.Services.AddHttpClient<ILlmClient, GeminiClient>((sp, http) =>
     http.BaseAddress = new Uri(o.BaseUrl);
     http.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds);
 });
+builder.Services.AddHttpClient<IWebSearch, GeminiWebSearch>((sp, http) =>
+{
+    http.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GeminiOptions>>().Value.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(60);
+});
 builder.Services.AddHttpClient<IFoodDataClient, OpenFoodFactsClient>(http =>
 {
     http.BaseAddress = new Uri("https://world.openfoodfacts.org/");

@@ -11,6 +11,7 @@ Evdeki malzemelere, beslenme hedefine ve alerjilere göre tarif öneren, haftal�
 - **Tarifler:** Türk ve dünya mutfağından 65 örnek tarif. Her birinde başlıklı ayrıntılı adımlar, süre sayaçları ve püf noktaları var. Metinler `Data/Seed/Tarifler` klasöründe.
 - **Market fiyatları:** Kendi modülümüz (`MarketFiyatlari/`) market sayfalarını düzenli okur, elle giriş yoktur. Sepet tutarını, birden çok market varsa en ucuzunu ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
 - **Gemini asistanı (isteğe bağlı):** "Domates ve yumurta var, 20 dakikam var" cümlesini aramaya çevirir, malzeme yerine ne kullanılacağını önerir. Her öneri kural motorundan geçer. Anahtar yoksa yerel ayrıştırıcı ve hazır ikame listesi çalışır.
+- **İnternette fiyat arama (Gemini anahtarıyla):** Fiyat penceresindeki "İnternette ara" düğmesi, Google Arama destekli Gemini ile altı zincirin fiyatını kaynaklarıyla getirir. Google'ın koşulları gereği yanıt yalnızca arayan kullanıcıya gösterilir, kaydedilmez ve sepet hesabına girmez. Gemini 3 modellerinde bu özellik ücretli plan ister. Ayrı model seçmek için `Gemini:SearchModel` ayarını kullan.
 - **Yönetim paneli:** Tarif, malzeme, alerjen onayı ve destek mesajları.
 - **Mobil uygulama:** Aynı API'yi kullanan Flutter uygulaması (`mobile/`).
 
