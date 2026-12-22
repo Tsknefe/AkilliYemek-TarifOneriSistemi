@@ -1,5 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+COPY MarketFiyatlari/ MarketFiyatlari/
 COPY AkilliYemekTarifOneriSistemi/AkilliYemekTarifOneriSistemi.csproj AkilliYemekTarifOneriSistemi/
 RUN dotnet restore AkilliYemekTarifOneriSistemi/AkilliYemekTarifOneriSistemi.csproj
 COPY AkilliYemekTarifOneriSistemi/ AkilliYemekTarifOneriSistemi/

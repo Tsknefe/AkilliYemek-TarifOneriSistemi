@@ -21,6 +21,7 @@ public sealed class AppFactory : WebApplicationFactory<Program>
         builder.UseSetting("HttpsRedirect", "false");
         builder.UseSetting("Gemini:ApiKey", "");
         builder.UseSetting("Photos:Download", "false");
+        builder.UseSetting("Prices:Market:Enabled", "false");
         builder.UseSetting("Prices:HalBaseUrl", "http://127.0.0.1:9/");
     }
 

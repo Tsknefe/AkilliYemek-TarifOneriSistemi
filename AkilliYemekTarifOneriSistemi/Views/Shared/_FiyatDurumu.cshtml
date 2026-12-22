@@ -8,11 +8,11 @@
         return (days <= 0 ? "bugün" : days == 1 ? "dün" : t.ToString("d MMMM", tr)) + " " + t.ToString("HH.mm");
     }
 }
-@if (Model.Source.Enabled)
+@if (Model.Now.Sources.Count > 0)
 {
-    <p class="tazelik num" role="status" data-tazele="@(Model.Waiting > 0 ? Url.Action("Status", "Prices", new { planId = ViewBag.PlanId }) : null)">
-        @if (Model.Waiting > 0) { <i class="donen" aria-hidden="true"></i><span>Fiyatlar yenileniyor, <b data-kalan>@Model.Waiting</b> malzeme kaldı.</span> }
+    <p class="tazelik num" role="status" data-tazele="@(Model.Now.Working ? Url.Action("Status", "Prices") : null)">
+        @if (Model.Now.Working) { <i class="donen" aria-hidden="true"></i><span>Fiyatlar okunuyor, <b data-kalan>@Model.Now.Done/@Model.Now.Total</b> reyon tamam.</span> }
         else if (Model.Last is { } last) { <span>Son güncelleme @When(last).</span> }
-        @if (Model.Source.Label.Length > 0) { <span>Kaynak: @if (Model.Source.Link.StartsWith("https://")) { <a href="@Model.Source.Link" rel="noopener">@Model.Source.Label</a> } else { @Model.Source.Label }</span> }
+        <span>Kaynak: @foreach (var (s, n) in Model.Now.Sources.Select((s, n) => (s, n))) { <text>@(n > 0 ? ", " : "")</text><a href="@s.Site" rel="noopener">@s.Market</a> }</span>
     </p>
 }

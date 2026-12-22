@@ -3,7 +3,7 @@ using System.Text;
 using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Services;
-using AkilliYemekTarifOneriSistemi.Services.Implementations;
+using MarketFiyatlari;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +40,23 @@ public class MarketFeedTests
     [InlineData("Şeker", "Balküpü Toz Şeker 1 Kg", 1000)]
     [InlineData("Ton balığı", "Dardanel Ton Balığı 2x140 G", 280)]
     [InlineData("Dana kıyma", "Dana Kıyma 400 g", 400)]
+    [InlineData("Soğan", "Kuru Soğan Kg", 1000)]
+    [InlineData("Bulgur", "Duru Pilavlık Bulgur 1 kg", 1000)]
+    [InlineData("Sucuk", "Sultan Etçi Premıum Dana Kangal Sucuk 200 G", 200)]
+    [InlineData("Vanilya", "Şekerli Vanilin 5x5 g", 25)]
+    [InlineData("Marul", "Salata Kıvırcık", 300)]
+    [InlineData("Muz", "Yerli Muz Kg", 1000)]
+    [InlineData("Domates", "Salkım Domates Kg", 1000)]
+    [InlineData("Patlıcan", "Patlıcan Kemer Kg", 1000)]
+    [InlineData("Kabak", "Kabak Sakız Kg", 1000)]
+    [InlineData("Kapya biber", "Kırmızı Biber Kg", 1000)]
+    [InlineData("Mantar", "Mantar 300 g Paket", 300)]
+    [InlineData("Asma yaprağı", "Salamura Asma Yaprak 500 G Paket", 500)]
+    [InlineData("Zeytin", "Lio Salamura Siyah Zeytin (201-260) 500 g", 500)]
+    [InlineData("Yumurta", "Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", 1740)]
+    [InlineData("Süt", "Mis Pastörize Doğal İçme Sütü 1 L", 1030)]
+    [InlineData("Yoğurt", "Mis Yoğurt Tam Yağlı Homojenize 3000 g", 3000)]
+    [InlineData("Ayçiçek yağı", "Evin Ayçiçek Yağı Pet 5 L", 4600)]
     public void Urun_adi_malzeme_ve_paketle_eslesir(string ingredient, string product, double grams)
     {
         var pack = ProductMatcher.Match(ingredient, product);
@@ -73,127 +90,110 @@ public class MarketFeedTests
     [InlineData("Şeker", "Şekerli Vanilin 5 g")]
     [InlineData("Yumurta sarısı", "Yumurta 15'li")]
     [InlineData("Dana kıyma", "Dana Kıyma")]
+    [InlineData("Avokado", "Yemeye Hazır Avokado 2'li Paket")]
+    [InlineData("Biber", "Kırmızı Biber Kg")]
+    [InlineData("Beyaz peynir", "Mis Tam Yağlı Tost Peyniri 1 kg")]
     public void Baska_urun_malzeme_sayilmaz(string ingredient, string product) => Assert.Null(ProductMatcher.Match(ingredient, product));
 
     [Fact]
-    public void Butun_tarif_malzemelerinin_arama_adi_kendisiyle_eslesir()
+    public void Benzer_paketin_ucuzu_secilir_aykiri_fiyat_elenir()
     {
-        var names = AkilliYemekTarifOneriSistemi.Data.Seed.DemoRecipes.All.SelectMany(r => r.Ingredients).Select(i => i.Name).Distinct()
-            .Where(n => ProductMatcher.QueryFor(n) != null).ToList();
-        Assert.True(names.Count > 90);
-        Assert.All(names, n => Assert.NotNull(ProductMatcher.Match(n, ProductMatcher.QueryFor(n) + (IngredientCatalog.Classify(n).Head!.Name == "Yumurta" ? " 10'lu" : " 500 g"))));
+        MarketProduct P(string name, decimal price) => new(name, "ŞOK", price, DateTime.UtcNow);
+        var shelf = new Shelf(new[] { P("Baldo Pirinç 1 kg", 80), P("Osmancık Pirinç 1 kg", 70), P("Pirinç 5 kg", 300), P("Pirinç 1 kg", 6), P("Pirinç Unu 1 kg", 20) });
+        Assert.Equal((70m, 1000d), (ProductMatcher.Pick("Pirinç", shelf)!.Value.Product.Price, ProductMatcher.Pick("Pirinç", shelf)!.Value.Pack.Grams));
+        Assert.Null(ProductMatcher.Pick("Süt", shelf));
     }
-
-    private static StoreProduct P(string name, string market, decimal price) => new(name, market, price, DateTime.UtcNow);
 
     [Fact]
-    public void Her_marketten_benzer_paketin_ucuzu_secilir_aykiri_fiyat_elenir()
+    public void Robots_kurallari_uygulanir()
     {
-        var picked = ProductMatcher.Pick("Pirinç", new[]
-        {
-            P("Baldo Pirinç 1 kg", "BİM", 80), P("Osmancık Pirinç 1 kg", "BİM", 70), P("Pirinç 5 kg", "BİM", 300),
-            P("Pirinç 1 kg", "ŞOK", 6), P("Yerli Pirinç 1 kg", "ŞOK", 75), P("Pirinç Unu 1 kg", "A101", 20)
-        });
-        Assert.Equal(new[] { ("BİM", 70m), ("ŞOK", 75m) }, picked.Select(p => (p.Product.Market, p.Product.Price)).Order());
+        var r = RobotsRules.Parse("User-agent: *\nDisallow: /arama\nDisallow: /*?sort\nAllow: /arama/yardim # açık\n\nUser-agent: BLEXBot\nUser-agent: MJ12bot\nDisallow: /", "PorsiyonBot");
+        Assert.True(r.Allows("/sebze-c-40?page=2"));
+        Assert.False(r.Allows("/arama?q=sut"));
+        Assert.True(r.Allows("/arama/yardim"));
+        Assert.False(r.Allows("/sebze-c-40?sort=ucuz"));
+        Assert.False(RobotsRules.Parse("User-agent: *\nAllow: /\n\nUser-agent: porsiyonbot\nDisallow: /", "PorsiyonBot").Allows("/sebze-c-40"));
+        Assert.True(RobotsRules.Parse("", "PorsiyonBot").Allows("/"));
     }
 
-    [Theory]
-    [InlineData("BIM", "BİM")]
-    [InlineData("bim", "BİM")]
-    [InlineData("sok_market", "ŞOK")]
-    [InlineData("ŞOK", "ŞOK")]
-    [InlineData("A-101", "A101")]
-    [InlineData("a101", "A101")]
-    [InlineData("CARREFOURSA", "CarrefourSA")]
-    [InlineData("Migros Sanal Market", "Migros")]
-    [InlineData("tarim_kredi", "Tarım Kredi")]
-    [InlineData("Trendyol", null)]
-    [InlineData("", null)]
-    public void Market_adlari_tek_yazima_cevrilir(string raw, string? expected) => Assert.Equal(expected, MarketNames.Of(raw));
+    private static string Card(int id, string name, params string[] prices) =>
+        $"""<div><a class="x" href="/urun-p-{id}"><button></button><img alt="product-thumb"/><h2 class="t">{WebUtility.HtmlEncode(name)}</h2><div>{string.Concat(prices.Select(p => $"<span>{p.Split(',')[0]}<!-- --><i>,{p.Split(',')[1]}</i>₺</span>"))}</div><b>50 TL üzeri</b><b>9,00 TL</b></a></div>""";
 
-    [Theory]
-    [InlineData("42.5", 42.5)]
-    [InlineData("42,50 ₺", 42.5)]
-    [InlineData("1.249,90", 1249.9)]
-    public void Fiyat_yazimlari_okunur(string text, double expected) => Assert.Equal((decimal)expected, JsonMarketSource.Money(text));
+    private static string Page(int total, IEnumerable<string> cards) => $"<html><script>\"1,00₺\"</script><p>{total}<!-- --> adet ürün listelendi</p><a href=\"/sebze-c-40\">Sebze</a>{string.Concat(cards)}</html>";
 
     [Fact]
-    public void Duz_ve_ic_ice_yanitlar_okunur()
+    public void Urun_kartindan_ad_ve_gecerli_fiyat_okunur()
     {
-        var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
-        var nested = JsonMarketSource.Read("""{"data":{"items":[{"title":"Süt","size":"1 L","shops":[{"m":"bim","p":"39,50 ₺","t":"2026-12-21T08:00:00Z"},{"m":"Bilinmeyen","p":1}]}]}}""",
-            new() { Items = "data.items", Name = "title, size", Offers = "shops", Market = "m", Price = "p", Date = "t" }, now, out var rows);
-        Assert.Equal(1, rows);
-        Assert.Equal(new StoreProduct("Süt 1 L", "BİM", 39.5m, new DateTime(2026, 12, 21, 8, 0, 0, DateTimeKind.Utc)), nested.Single());
-
-        var flat = JsonMarketSource.Read("""[{"name":"Un 2 kg","market":"ŞOK","price":45.9},{"name":"Un","market":"ŞOK"}]""", new(), now, out rows);
-        Assert.Equal((2, 45.9m, now), (rows, flat.Single().Price, flat.Single().SeenAt));
-        Assert.Empty(JsonMarketSource.Read("""{"error":"x"}""", new() { Items = "data" }, now, out rows));
+        var now = DateTime.UtcNow;
+        var (products, total) = SokCrawler.Parse(Page(46, new[] { Card(1, "Patates Kg", "39,50"), Card(2, "Riviera Zeytinyağı 1 L", "1.329,00", "265,90"), Card(3, "Anadolu M Yumurta 30'lu", "179,00") }), now);
+        Assert.Equal(46, total);
+        Assert.Equal(new[] { new MarketProduct("Patates Kg", "ŞOK", 39.5m, now), new MarketProduct("Riviera Zeytinyağı 1 L", "ŞOK", 265.9m, now), new MarketProduct("Anadolu M Yumurta 30'lu", "ŞOK", 179m, now) }, products.Select(p => p.Product));
     }
 
+    /// Her reyonda 45 ürün, sayfada 20 tane.
     private sealed class Shop : HttpMessageHandler
     {
-        public readonly System.Collections.Concurrent.ConcurrentBag<string> Asked = new();
-        public string? Key;
+        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Asked = new();
+        public string Robots = "User-agent: *\nDisallow: /arama";
         public HttpStatusCode Status = HttpStatusCode.OK;
+        public string? Agent;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            var q = Uri.UnescapeDataString(request.RequestUri!.Query[3..]);
-            Asked.Add(q);
-            Key = request.Headers.GetValues("X-Anahtar").Single();
-            var body = $$"""[{"name":"{{q}} 500 g","market":"BIM","price":40},{"name":"{{q}} 500 g","market":"sok","price":45}]""";
-            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+            var path = request.RequestUri!.PathAndQuery;
+            Asked.Enqueue(path);
+            Agent = request.Headers.UserAgent.ToString();
+            if (path == "/robots.txt") return Task.FromResult(new HttpResponseMessage { Content = new StringContent(Robots) });
+            var page = path.Contains("page=") ? int.Parse(path[(path.IndexOf("page=") + 5)..]) : 1;
+            var all = Enumerable.Range(1, 45).Select(i => Card(i, path.StartsWith("/meyve") && i == 44 ? "Domates Kg" : path.StartsWith("/sut") && i == 2 ? "Mis Süt 1 L" : "Bardak " + i, "42,50"));
+            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Page(45, all.Skip((page - 1) * 20).Take(20)), Encoding.UTF8, "text/html") });
         }
     }
 
     private static Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> With(AppFactory app, Shop shop) => app.WithWebHostBuilder(b =>
     {
-        b.UseSetting("Prices:Market:Url", "http://kaynak.test/ara?q={q}");
-        b.UseSetting("Prices:Market:KeyHeader", "X-Anahtar");
-        b.UseSetting("Prices:Market:Key", "gizli");
+        b.UseSetting("Prices:Market:Enabled", "true");
+        b.UseSetting("Prices:Market:SokUrl", "http://market.test/");
         b.UseSetting("Prices:Market:PauseSeconds", "0");
-        b.ConfigureTestServices(s => s.Configure<HttpClientFactoryOptions>(nameof(IMarketSource), o => o.HttpMessageHandlerBuilderActions.Add(x => x.PrimaryHandler = shop)));
+        b.ConfigureTestServices(s => s.Configure<HttpClientFactoryOptions>("market", o => o.HttpMessageHandlerBuilderActions.Add(x => x.PrimaryHandler = shop)));
     });
 
-    private static async Task<bool> Until(Func<bool> done)
+    private static async Task<List<Models.MarketPrice>> RowsAfter(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> web, Func<IMarketPriceFeed, bool> done)
     {
-        for (var i = 0; i < 300 && !done(); i++) await Task.Delay(100);
-        return done();
+        _ = web.CreateClient();
+        var feed = web.Services.GetRequiredService<IMarketPriceFeed>();
+        for (var i = 0; i < 300 && !done(feed); i++) await Task.Delay(100);
+        Assert.True(done(feed));
+        using var scope = web.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MarketPrices.Include(p => p.Ingredient).ToListAsync();
     }
 
     [Fact]
-    public async Task Fiyatlar_elle_giris_olmadan_kaynaktan_gelir()
+    public async Task Fiyatlar_elle_giris_olmadan_market_sayfalarindan_gelir()
     {
         await using var app = new AppFactory();
         var shop = new Shop();
-        await using var web = With(app, shop);
-        _ = web.CreateClient();
-        List<Models.MarketPrice> Rows()
+        await using (var web = With(app, shop))
         {
-            using var scope = web.Services.CreateScope();
-            return scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MarketPrices.Include(p => p.Ingredient).ToList();
+            var rows = await RowsAfter(web, f => !f.Status.Working && f.Status.Done == f.Status.Total && f.Status.Total > 0);
+            Assert.Equal(new[] { ("Domates", "ŞOK", 42.5m), ("Süt", "ŞOK", 42.5m) }, rows.Select(r => (r.Ingredient.Name, r.Market, r.Price)).Order());
+            Assert.StartsWith("PorsiyonBot/", shop.Agent);
+            Assert.Equal("/robots.txt", shop.Asked.First());
+            Assert.Equal(1 + 7 * 3, shop.Asked.Count);
+            Assert.False(web.Services.GetRequiredService<IMarketPriceFeed>().Status.Failed);
         }
-        Assert.True(await Until(() => Rows().Select(r => r.IngredientId).Distinct().Count() > 90));
-        Assert.Equal("gizli", shop.Key);
-        var salt = Rows().Where(r => r.Ingredient.Name == "Tuz").OrderBy(r => r.Price).ToList();
-        Assert.Equal(new[] { ("BİM", 40m, 500d), ("ŞOK", 45m, 500d) }, salt.Select(r => (r.Market, r.Price, r.PackGrams)));
-
-        // Yeni çekilen fiyat, süresi dolmadan bir daha sorulmaz.
-        var feed = web.Services.GetRequiredService<IMarketPriceFeed>();
-        Assert.True(await Until(() => feed.Request(Rows().Select(r => r.IngredientId)) == 0));
-        Assert.Single(shop.Asked, q => q == "Tuz");
     }
 
     [Fact]
-    public async Task Anahtar_reddedilirse_kaynaga_yuklenilmez()
+    public async Task Site_reddederse_veya_robots_kapatirsa_okuma_durur()
     {
         await using var app = new AppFactory();
-        var shop = new Shop { Status = HttpStatusCode.Unauthorized };
-        await using var web = With(app, shop);
-        _ = web.CreateClient();
-        Assert.True(await Until(() => !shop.Asked.IsEmpty));
-        await Task.Delay(500);
-        Assert.Single(shop.Asked);
-        Assert.Equal(0, web.Services.GetRequiredService<IMarketPriceFeed>().Request(Enumerable.Range(1, 200)));
+        var refused = new Shop { Status = HttpStatusCode.Forbidden };
+        await using (var web = With(app, refused)) Assert.Empty(await RowsAfter(web, f => f.Status.Failed && !f.Status.Working));
+        Assert.Equal(2, refused.Asked.Count);
+
+        await using var second = new AppFactory();
+        var closed = new Shop { Robots = "User-agent: *\nDisallow: /" };
+        await using (var web = With(second, closed)) Assert.Empty(await RowsAfter(web, f => f.Status.Failed && !f.Status.Working));
+        Assert.Single(closed.Asked);
     }
 }

@@ -1,142 +1,122 @@
-using System.Collections.Concurrent;
-using System.Text.Json;
 using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
-using AkilliYemekTarifOneriSistemi.Services.Implementations;
+using MarketFiyatlari;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace AkilliYemekTarifOneriSistemi.Services
 {
+    /// Done / Total: şu anki okumada biten ve toplam reyon.
+    public sealed record FeedStatus(IReadOnlyList<(string Market, Uri Site)> Sources, bool Working, int Done, int Total, bool Failed);
+
     public interface IMarketPriceFeed
     {
-        MarketSourceOptions Source { get; }
-
-        /// Süresi geçmiş fiyatları sıranın önüne alır ve kaç malzemenin beklediğini söyler.
-        int Request(IEnumerable<int> ingredientIds);
+        FeedStatus Status { get; }
     }
 
-    /// Market fiyatlarını kendiliğinden çeker: tariflerde geçen bütün malzemeleri düzenli aralıklarla, sayfada açılanları hemen yeniler.
+    /// MarketFiyatlari modülündeki toplayıcıları düzenli çalıştırır, bulduğu ürünleri tarif malzemeleriyle eşleştirip kaydeder.
     public class MarketPriceFeed : BackgroundService, IMarketPriceFeed
     {
         public const string Owner = "kaynak";
-        private static readonly TimeSpan Retry = TimeSpan.FromMinutes(15);
         private readonly IServiceScopeFactory _scopes;
+        private readonly CrawlOptions _options;
         private readonly ILogger<MarketPriceFeed> _logger;
-        private readonly ConcurrentDictionary<int, DateTime> _due = new();
-        private readonly ConcurrentQueue<int> _first = new();
-        private readonly SemaphoreSlim _signal = new(0);
-        private (DateTime Day, int Count) _used;
-        private DateTime _pausedUntil;
-        public MarketSourceOptions Source { get; }
+        private readonly IReadOnlyList<IMarketCrawler> _crawlers;
+        public FeedStatus Status { get; private set; }
 
-        public MarketPriceFeed(IServiceScopeFactory scopes, IOptions<MarketSourceOptions> options, ILogger<MarketPriceFeed> logger)
+        public MarketPriceFeed(IServiceScopeFactory scopes, IEnumerable<IMarketCrawler> crawlers, CrawlOptions options, ILogger<MarketPriceFeed> logger)
         {
             _scopes = scopes;
+            _options = options;
             _logger = logger;
-            Source = options.Value;
+            _crawlers = options.Enabled ? crawlers.ToList() : Array.Empty<IMarketCrawler>();
+            Status = new(_crawlers.Select(c => (c.Market, c.Site)).ToList(), false, 0, 0, false);
         }
 
-        private TimeSpan Every => TimeSpan.FromHours(Math.Max(0.25, Source.RefreshHours));
-        private bool CanAsk => DateTime.UtcNow >= _pausedUntil && !(_used.Day == DateTime.UtcNow.Date && _used.Count >= Source.DailyLimit);
+        protected override Task ExecuteAsync(CancellationToken stop) => Task.WhenAll(_crawlers.Select(c => RunAsync(c, stop)));
 
-        public int Request(IEnumerable<int> ingredientIds)
+        private async Task RunAsync(IMarketCrawler crawler, CancellationToken stop)
         {
-            if (!Source.Enabled || !CanAsk) return 0;
-            var now = DateTime.UtcNow;
-            var waiting = ingredientIds.Where(id => _due.TryGetValue(id, out var due) && due <= now).ToList();
-            foreach (var id in waiting.Where(id => !_first.Contains(id))) _first.Enqueue(id);
-            if (waiting.Count > 0 && _signal.CurrentCount == 0) _signal.Release();
-            return waiting.Count;
-        }
-
-        protected override async Task ExecuteAsync(CancellationToken stop)
-        {
-            if (!Source.Enabled)
-            {
-                _logger.LogInformation("Market fiyat kaynağı tanımlı değil, yalnızca hal fiyatları gösterilecek. Ayarı README anlatıyor.");
-                return;
-            }
             try
             {
-                await LoadAsync(stop);
-                while (!stop.IsCancellationRequested)
+                var every = TimeSpan.FromHours(Math.Max(1, _options.RefreshHours));
+                var wait = await LastAsync(crawler.Market, stop) + every - DateTime.UtcNow ?? TimeSpan.Zero;
+                while (true)
                 {
-                    if (CanAsk && Next() is { } id)
-                    {
-                        await RefreshAsync(id, stop);
-                        await Task.Delay(TimeSpan.FromSeconds(Source.PauseSeconds), stop);
-                        continue;
-                    }
-                    if (await _signal.WaitAsync(TimeSpan.FromMinutes(1), stop)) continue;
-                    await LoadAsync(stop);
+                    if (wait > TimeSpan.Zero) await Task.Delay(wait, stop);
+                    wait = await CrawlAsync(crawler, stop) ?? every;
                 }
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         }
 
-        private int? Next()
+        private async Task<DateTime?> LastAsync(string market, CancellationToken stop)
         {
-            var now = DateTime.UtcNow;
-            while (_first.TryDequeue(out var asked)) if (_due.TryGetValue(asked, out var due) && due <= now) return asked;
-            var oldest = _due.Where(d => d.Value <= now).OrderBy(d => d.Value).Select(d => (int?)d.Key).FirstOrDefault();
-            return oldest;
+            using var scope = _scopes.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MarketPrices
+                .Where(p => p.UserId == Owner && p.Market == market).MaxAsync(p => (DateTime?)p.SeenAt, stop);
         }
 
-        /// Tariflere yeni giren malzemeleri sıraya ekler. Açılışta, süresi dolmamış fiyatlar yeniden istenmez.
-        private async Task LoadAsync(CancellationToken stop)
+        /// Sorun çıkarsa yeniden denemeden önce beklenecek süreyi verir, o ana kadar okunan reyonları kaydeder. Uygulama kapanırsa kayıt yapılmaz, açılışta baştan okunur.
+        private async Task<TimeSpan?> CrawlAsync(IMarketCrawler crawler, CancellationToken stop)
+        {
+            var start = DateTime.UtcNow;
+            var products = new List<MarketProduct>();
+            Status = Status with { Working = true, Done = 0, Total = crawler.Aisles.Count, Failed = false };
+            _logger.LogInformation("{Market} fiyatları okunuyor.", crawler.Market);
+            try
+            {
+                await crawler.PrepareAsync(stop);
+                foreach (var aisle in crawler.Aisles)
+                {
+                    products.AddRange(await crawler.ReadAisleAsync(aisle, stop));
+                    Status = Status with { Done = Status.Done + 1 };
+                }
+                var matched = await SaveAsync(crawler.Market, products, stop);
+                await RemoveOldAsync(crawler.Market, start, stop);
+                _logger.LogInformation("{Market}: {Products} ürün okundu, {Matched} malzemenin fiyatı bulundu.", crawler.Market, products.Count, matched);
+                return null;
+            }
+            catch (Exception ex) when (ex is MarketCrawlException or HttpRequestException or DbUpdateException || ex is TaskCanceledException && !stop.IsCancellationRequested)
+            {
+                var wait = ex is MarketCrawlException crawl ? crawl.Wait : TimeSpan.FromMinutes(15);
+                Status = Status with { Failed = true };
+                if (ex is not DbUpdateException && products.Count > 0) await SaveAsync(crawler.Market, products, stop);
+                _logger.LogWarning("{Market} fiyatları tamamlanamadı: {Message} {Hours:0.#} saat sonra yeniden denenecek.", crawler.Market, ex.Message, wait.TotalHours);
+                return wait;
+            }
+            finally
+            {
+                Status = Status with { Working = false };
+            }
+        }
+
+        private async Task<int> SaveAsync(string market, List<MarketProduct> products, CancellationToken stop)
         {
             using var scope = _scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var items = await db.Ingredients.AsNoTracking().Where(i => db.RecipeIngredients.Any(r => r.IngredientId == i.Id)).Select(i => new
+            var ingredients = await db.Ingredients.AsNoTracking().Where(i => db.RecipeIngredients.Any(r => r.IngredientId == i.Id)).Select(i => new { i.Id, i.Name }).ToListAsync(stop);
+            var rows = await db.MarketPrices.Where(p => p.UserId == Owner && p.Market == market).ToDictionaryAsync(p => p.IngredientId, stop);
+            var shelf = new Shelf(products);
+            var matched = 0;
+            foreach (var i in ingredients)
             {
-                i.Id, i.Name,
-                Last = db.MarketPrices.Where(p => p.IngredientId == i.Id && p.UserId == Owner).Max(p => (DateTime?)p.SeenAt)
-            }).ToListAsync(stop);
-            foreach (var i in items.Where(i => ProductMatcher.QueryFor(i.Name) != null))
-                _due.TryAdd(i.Id, i.Last?.Add(Every) ?? DateTime.MinValue);
-        }
-
-        private async Task RefreshAsync(int id, CancellationToken stop)
-        {
-            _due[id] = DateTime.UtcNow + Retry;
-            _used = _used.Day == DateTime.UtcNow.Date ? (_used.Day, _used.Count + 1) : (DateTime.UtcNow.Date, 1);
-            try
-            {
-                using var scope = _scopes.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                var name = await db.Ingredients.Where(i => i.Id == id).Select(i => i.Name).FirstOrDefaultAsync(stop);
-                if (name == null) { _due.TryRemove(id, out _); return; }
-
-                var products = await scope.ServiceProvider.GetRequiredService<IMarketSource>().SearchAsync(ProductMatcher.QueryFor(name)!, stop);
-                var picked = ProductMatcher.Pick(name, products);
-                if (picked.Count > 0) await SaveAsync(db, id, picked, stop);
-                _due[id] = DateTime.UtcNow + Every;
-            }
-            catch (MarketSourceException ex)
-            {
-                _pausedUntil = DateTime.UtcNow + ex.Wait;
-                _logger.LogWarning("Market fiyatları alınamadı: {Message} {Minutes} dakika sonra yeniden denenecek.", ex.Message, Math.Ceiling(ex.Wait.TotalMinutes));
-            }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException or DbUpdateException || ex is TaskCanceledException && !stop.IsCancellationRequested)
-            {
-                _logger.LogWarning("Market fiyatları alınamadı: {Message}", ex.Message);
-            }
-        }
-
-        private static async Task SaveAsync(ApplicationDbContext db, int id, List<(StoreProduct Product, Pack Pack)> picked, CancellationToken stop)
-        {
-            var old = await db.MarketPrices.Where(p => p.IngredientId == id && p.UserId == Owner).ToListAsync(stop);
-            db.MarketPrices.RemoveRange(old.Where(o => picked.All(p => p.Product.Market != o.Market)));
-            foreach (var (product, pack) in picked)
-            {
-                var row = old.FirstOrDefault(o => o.Market == product.Market);
-                if (row == null) db.MarketPrices.Add(row = new MarketPrice { UserId = Owner, IngredientId = id, Market = product.Market });
-                var name = product.Name.Length > 40 ? product.Name[..39].TrimEnd() + "…" : product.Name;
-                (row.Price, row.PackGrams, row.PackText, row.ByWeight, row.SeenAt) = (product.Price, pack.Grams, name, pack.ByWeight, product.SeenAt);
+                if (ProductMatcher.Pick(i.Name, shelf) is not { } best) continue;
+                if (!rows.TryGetValue(i.Id, out var row)) db.MarketPrices.Add(row = new MarketPrice { UserId = Owner, IngredientId = i.Id, Market = market });
+                var name = best.Product.Name.Length > 40 ? best.Product.Name[..39].TrimEnd() + "…" : best.Product.Name;
+                (row.Price, row.PackGrams, row.PackText, row.ByWeight, row.SeenAt) = (best.Product.Price, best.Pack.Grams, name, best.Pack.ByWeight, best.Product.SeenAt);
+                matched++;
             }
             await db.SaveChangesAsync(stop);
+            return matched;
+        }
+
+        /// Bu okumada artık görünmeyen ürünlerin fiyatı silinir.
+        private async Task RemoveOldAsync(string market, DateTime start, CancellationToken stop)
+        {
+            using var scope = _scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().MarketPrices
+                .Where(p => p.UserId == Owner && p.Market == market && p.SeenAt < start).ExecuteDeleteAsync(stop);
         }
     }
 }

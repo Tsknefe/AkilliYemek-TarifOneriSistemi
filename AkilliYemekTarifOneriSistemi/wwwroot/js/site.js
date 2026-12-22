@@ -121,15 +121,15 @@
     });
   });
 
-  // Fiyatlar arkada yenilenirken kalan sayıyı gösterir, bitince sayfayı bir kez tazeler.
+  // Fiyatlar arkada okunurken ilerlemeyi gösterir, bitince sayfayı bir kez tazeler.
   const feed = $("[data-tazele]");
   if (feed) {
     const ask = async () => {
       if (document.hidden) return setTimeout(ask, 3000);
       try {
-        const { waiting } = await (await fetch(feed.dataset.tazele)).json();
-        if (!waiting) return $("#pencere")?.open ? setTimeout(ask, 3000) : location.reload();
-        $("[data-kalan]", feed).textContent = waiting;
+        const { working, done, total } = await (await fetch(feed.dataset.tazele)).json();
+        if (!working) return $("#pencere")?.open ? setTimeout(ask, 3000) : location.reload();
+        $("[data-kalan]", feed).textContent = `${done}/${total}`;
       } catch { }
       setTimeout(ask, 3000);
     };

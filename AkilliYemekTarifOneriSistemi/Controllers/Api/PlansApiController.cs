@@ -16,14 +16,12 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         private readonly ApplicationDbContext _context;
         private readonly IWeeklyPlanService _plans;
         private readonly IPriceService _prices;
-        private readonly IMarketPriceFeed _feed;
 
-        public PlansApiController(ApplicationDbContext context, IWeeklyPlanService plans, IPriceService prices, IMarketPriceFeed feed)
+        public PlansApiController(ApplicationDbContext context, IWeeklyPlanService plans, IPriceService prices)
         {
             _context = context;
             _plans = plans;
             _prices = prices;
-            _feed = feed;
         }
 
         [HttpGet]
@@ -61,14 +59,13 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
             var plan = await _plans.GetAsync(UserId, id);
             if (plan == null) return NotFound();
             var items = ShoppingListBuilder.Build(plan);
-            _feed.Request(items.Select(i => i.IngredientId));
             var offers = (await _prices.GetOffersAsync(items.Select(i => i.IngredientId).ToList())).ToLookup(o => o.IngredientId);
             return items.Select(i =>
             {
                 var list = offers[i.IngredientId].Select(o => new OfferDto(o.Market, (double)o.CostOf(i.TotalGrams).Cost, Math.Round((double)o.PerKg, 2), o.SeenAt))
                     .OrderBy(o => o.Cost).ToList();
                 return new ShoppingItemDto(i.IngredientId, i.IngredientName, i.Aisle, i.DisplayText, i.UsedInRecipes,
-                    list.Count == 0 ? null : $"En ucuz {list[0].Market}, {list[0].Cost.ToString("N2", CultureInfo.GetCultureInfo("tr-TR"))} ₺", list);
+                    list.Count == 0 ? null : $"{(list.Count > 1 ? "En ucuz " : "")}{list[0].Market}, {list[0].Cost.ToString("N2", CultureInfo.GetCultureInfo("tr-TR"))} ₺", list);
             }).ToList();
         }
     }

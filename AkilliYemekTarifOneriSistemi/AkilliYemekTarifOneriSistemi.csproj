@@ -23,4 +23,8 @@
     <EmbeddedResource Include="Data/Seed/Tarifler/*.txt" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\MarketFiyatlari\MarketFiyatlari.csproj" />
+  </ItemGroup>
+
 </Project>

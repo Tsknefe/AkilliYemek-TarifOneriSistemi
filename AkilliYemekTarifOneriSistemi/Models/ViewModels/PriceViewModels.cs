@@ -1,5 +1,5 @@
 using AkilliYemekTarifOneriSistemi.Domain;
-using AkilliYemekTarifOneriSistemi.Services.Implementations;
+using AkilliYemekTarifOneriSistemi.Services;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 
 namespace AkilliYemekTarifOneriSistemi.Models.ViewModels
@@ -9,6 +9,5 @@ namespace AkilliYemekTarifOneriSistemi.Models.ViewModels
     public sealed record PriceBoard(
         string? Query, string? Aisle, IReadOnlyList<string> Aisles, IReadOnlyList<PriceCard> Cards, IReadOnlyList<MarketRank> Ranks, HalBulletin Hal, FeedState Feed);
 
-    /// Waiting: şu an yenilenen malzeme sayısı.
-    public sealed record FeedState(MarketSourceOptions Source, int Waiting, DateTime? Last);
+    public sealed record FeedState(FeedStatus Now, DateTime? Last);
 }

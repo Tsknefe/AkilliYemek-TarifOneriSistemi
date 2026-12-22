@@ -25,9 +25,9 @@
     }
     else if (Model.Ranks.Count == 0)
     {
-        <section class="siralama tek">@if (Model.Feed.Waiting > 0) { <div><h2>Fiyatlar marketlerden geliyor</h2><p>İlk açılışta birkaç dakika sürer. Gelen fiyatlar bu sayfada kendiliğinden görünür.</p></div> }
-            else if (Model.Feed.Source.Enabled) { <div><h2>Şu an market fiyatı alınamıyor</h2><p>Kaynağa yeniden bağlanınca fiyatlar kendiliğinden gelir. Şimdilik günlük hal fiyatlarına bakabilirsin.</p></div> }
-            else { <div><h2>Şimdilik hal fiyatları gösteriliyor</h2><p>Market fiyatlarını veren kaynak henüz bağlı değil. Bağlanınca bütün malzemelerin fiyatı kendiliğinden gelir ve marketler burada karşılaştırılır.</p></div> }</section>
+        <section class="siralama tek">@if (Model.Feed.Now.Working) { <div><h2>Fiyatlar okunuyor</h2><p>İlk okuma birkaç dakika sürer. Bitince fiyatlar bu sayfada kendiliğinden görünür.</p></div> }
+            else if (Model.Feed.Now.Sources.Count > 0) { <div><h2>Şu an market fiyatı alınamıyor</h2><p>Bir süre sonra kendiliğinden yeniden denenecek. Şimdilik günlük hal fiyatlarına bakabilirsin.</p></div> }
+            else { <div><h2>Şimdilik hal fiyatları gösteriliyor</h2><p>Market fiyatlarını okuma kapalı.</p></div> }</section>
     }
     <form class="filters" style="grid-template-columns:1fr auto" method="get">
         <div><label for="q">Malzeme ara</label><input id="q" name="q" value="@Model.Query" autocomplete="off" /></div>

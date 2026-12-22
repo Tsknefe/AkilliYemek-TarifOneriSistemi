@@ -9,7 +9,7 @@ Evdeki malzemelere, beslenme hedefine ve alerjilere göre tarif öneren, haftal�
 - **Haftalık plan:** 7 günü birlikte optimize eder. Günlük kaloriyi hedefe yaklaştırır, tekrarı azaltır, porsiyonu ayarlar. Haftada 2 balık, 3 kurubaklagil ve günde 25 g lif hedefler. İstenirse ucuz tarifleri öne alır.
 - **Alışveriş listesi:** Malzemeleri kişi sayısına göre toplar, reyona göre sıralar. CSV ve PDF çıktısı verir.
 - **Tarifler:** Türk ve dünya mutfağından 65 örnek tarif. Her birinde başlıklı ayrıntılı adımlar, süre sayaçları ve püf noktaları var. Metinler `Data/Seed/Tarifler` klasöründe.
-- **Market fiyatları:** Tanımlanan kaynaktan kendiliğinden çekilir, elle giriş yoktur. En ucuz marketi ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
+- **Market fiyatları:** Kendi modülümüz (`MarketFiyatlari/`) market sayfalarını düzenli okur, elle giriş yoktur. Sepet tutarını, birden çok market varsa en ucuzunu ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
 - **Gemini asistanı (isteğe bağlı):** "Domates ve yumurta var, 20 dakikam var" cümlesini aramaya çevirir, malzeme yerine ne kullanılacağını önerir. Her öneri kural motorundan geçer. Anahtar yoksa yerel ayrıştırıcı ve hazır ikame listesi çalışır.
 - **Yönetim paneli:** Tarif, malzeme, alerjen onayı ve destek mesajları.
 - **Mobil uygulama:** Aynı API'yi kullanan Flutter uygulaması (`mobile/`).
@@ -72,6 +72,7 @@ AkilliYemekTarifOneriSistemi/
   Services/      Veritabanı ve dış servisler (Ai/ altında Gemini)
   Controllers/   Web, Admin ve Api (api/v1)
   Views/         Razor sayfaları
+MarketFiyatlari/                      Market sayfalarını okuyan bağımsız modül
 AkilliYemekTarifOneriSistemi.Tests/   Birim ve uçtan uca API testleri
 mobile/                               Flutter uygulaması
 ```
@@ -89,26 +90,23 @@ Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kal
 
 - **Fotoğraflar:** İlk açılışta 65 örnek tarifin fotoğrafı Wikimedia Commons'tan `wwwroot/images/tarif` klasörüne iner. Yazar ve lisans bilgisi `RecipePhotos.cs` dosyasında ve sitedeki Kaynaklar sayfasındadır. `Photos:Download=false` indirmeyi kapatır.
 - **Hal fiyatları:** İzmir Büyükşehir Belediyesi açık veri servisi, CC BY 4.0.
-- **Market fiyatları:** `Prices:Market` altında tanımlanan servis. Ayrıntısı aşağıda.
+- **Market fiyatları:** ŞOK'un herkese açık reyon sayfaları. Ayrıntısı aşağıda.
 - **Besin değerleri:** USDA SR28. Kemik, kabuk ve çekirdek payı aynı veritabanındaki "refuse" alanından düşülür.
 
-### Market fiyat kaynağını bağlama
+### Market fiyat modülü
 
-JSON yanıt veren herhangi bir ürün arama servisi kod değiştirmeden bağlanır. Anahtarı ve adresi `dotnet user-secrets` ile ver, depoya yazma. Kullanacağın servisin verisini uygulamanda göstermene izin verdiğinden emin ol.
+`MarketFiyatlari` ayrı bir sınıf kitaplığıdır ve web projesinden bağımsızdır. Uygulama onu arka planda çalıştırır, okunan ürün adını `ProductMatcher` ile malzemeye ve pakete çevirir, emin olmadığı ürünü atlar.
+
+- Kendini `PorsiyonBot` adıyla tanıtır, her okumadan önce `robots.txt` dosyasına bakar, sayfalar arasında 3 saniye bekler. Site reddederse durur ve bir gün denemez.
+- Şu an yalnızca ŞOK okunur. Aralık 2026'da bakıldığında Migros, A101 ve CarrefourSA kullanım koşulları otomatik veri toplamayı veya içeriğin izinsiz kullanılmasını yasaklıyordu, bu yüzden eklenmedi.
+- Yeni market eklemek için `IMarketCrawler` arayüzünü uygulayan bir sınıf yaz ve `Program.cs` içinde kaydet. Önce o sitenin koşullarının izin verdiğinden emin ol.
 
 | Ayar (`Prices:Market:`) | Anlamı | Varsayılan |
 | --- | --- | --- |
-| `Url` | Arama adresi. `{q}` yerine malzeme adı gelir | boş (kapalı) |
-| `Body` | POST isteyen servislerde JSON gövde, içinde `{q}` | boş |
-| `KeyHeader`, `Key` | Anahtarın başlığı ve değeri | `Authorization`, boş |
-| `Items` | Ürün listesinin yanıttaki yeri, örneğin `data.items` | yanıtın kendisi |
-| `Name` | Ürün adı. Paket ayrı alandaysa `name,size` | `name` |
-| `Offers` | Ürünün içinde market market fiyat listesi varsa onun yeri | boş |
-| `Market`, `Price`, `Date` | Market adı, fiyat ve fiyat tarihi | `market`, `price`, boş |
-| `Label`, `Link` | Sayfada görünecek kaynak adı ve bağlantısı | boş |
-| `RefreshHours`, `PauseSeconds`, `DailyLimit` | Yenileme aralığı, istekler arası bekleme, günlük istek sınırı | 6, 1, 600 |
-
-Arka plan görevi tariflerde geçen bütün malzemeleri bu aralıkla yeniler. Alışveriş listesi açıldığında o listedeki süresi geçmiş fiyatlar öne alınır. Ürün adından malzemeyi ve paketi `ProductMatcher` çözer, emin olmadığı ürünü atlar. 14 günden eski fiyat kullanılmaz.
+| `Enabled` | `false` okumayı kapatır | `true` |
+| `RefreshHours` | Okumalar arası süre | 6 |
+| `PauseSeconds` | Sayfalar arası bekleme | 3 |
+| `MaxPagesPerAisle` | Reyon başına en çok sayfa | 25 |
 
 ## Sınırlar
 

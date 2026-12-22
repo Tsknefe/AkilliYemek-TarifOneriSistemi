@@ -52,7 +52,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
                 .Select(i => new PriceCard(i, AisleOf(i), byItem[i.Id].OrderBy(o => o.PerKg).ToList()))
                 .OrderByDescending(c => c.Offers.Count > 0).ThenByDescending(c => c.Ingredient.CatalogHead() is { } h && hal.PerKg.ContainsKey(h.Name)).ToList();
             return View(new PriceBoard(q, aisle, all.Select(AisleOf).Distinct().Order(StringComparer.Create(Tr, true)).ToList(), cards, PriceService.Rank(offers), hal,
-                new FeedState(_feed.Source, _feed.Request(all.Select(i => i.Id)), offers.Count == 0 ? null : offers.Max(o => o.SeenAt))));
+                new FeedState(_feed.Status, offers.Count == 0 ? null : offers.Max(o => o.SeenAt))));
         }
 
         public async Task<IActionResult> Item(int id, int? planId)
@@ -66,11 +66,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             return PartialView("_Item", await _prices.ForItemAsync(id));
         }
 
-        /// Açık sayfa, süresi geçmiş fiyatlar yenilenene kadar buraya sorar.
-        public async Task<IActionResult> Status(int? planId) => Json(new { waiting = _feed.Request(await IdsAsync(planId)) });
-
-        private async Task<List<int>> IdsAsync(int? planId) =>
-            planId is { } id && await _plans.GetAsync(UserId, id) is { } plan
-                ? ShoppingListBuilder.Build(plan).Select(i => i.IngredientId).ToList() : (await BoughtAsync()).Select(i => i.Id).ToList();
+        /// Açık sayfa, okuma bitene kadar buraya sorar.
+        public IActionResult Status() => Json(new { _feed.Status.Working, _feed.Status.Done, _feed.Status.Total });
     }
 }

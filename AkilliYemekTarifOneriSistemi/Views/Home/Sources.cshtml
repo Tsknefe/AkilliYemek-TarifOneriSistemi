@@ -6,7 +6,7 @@
     <h2>Besin değerleri</h2>
     <p>Malzeme değerlerinin çoğu USDA National Nutrient Database SR28 ile karşılaştırıldı. Orada karşılığı olmayan yerel ürünlerin değerleri yaklaşıktır. Haftalık denge hedefleri Türkiye Beslenme Rehberi'ne dayanır.</p>
     <h2>Fiyatlar</h2>
-    <p>Hal fiyatları İzmir Büyükşehir Belediyesi Açık Veri Portalı'ndan <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a> lisansıyla alınır. @if (Feed.Source.Enabled) { <text>Market fiyatları @(Feed.Source.Label.Length > 0 ? Feed.Source.Label : "tanımlı kaynak") üzerinden otomatik çekilir. Raftaki fiyat şubeye göre değişebilir.</text> } else { <text>Market fiyatı kaynağı henüz bağlı değil.</text> }</p>
+    <p>Hal fiyatları İzmir Büyükşehir Belediyesi Açık Veri Portalı'ndan <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a> lisansıyla alınır. @if (Feed.Status.Sources.Count > 0) { <text>Market fiyatları şu marketlerin herkese açık internet sayfalarından okunur: @string.Join(", ", Feed.Status.Sources.Select(s => s.Market)). Raftaki fiyat şubeye göre değişebilir. Marketlerle bir bağımız yoktur.</text> }</p>
     <h2>Fotoğraflar</h2>
     <p>Örnek tariflerin fotoğrafları Wikimedia Commons'tandır, sayfaya sığması için kırpılır ve temsilidir.</p>
     <ul class="list">@foreach (var p in RecipePhotos.All) { <li><span>@p.Recipe</span><span><a href="@p.Page">@p.Author</a>, <a href="@p.LicenseUrl">@p.License</a></span></li> }</ul>

@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AkilliYemekTarifOneriSistem
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AkilliYemekTarifOneriSistemi.Tests", "AkilliYemekTarifOneriSistemi.Tests\AkilliYemekTarifOneriSistemi.Tests.csproj", "{2C767B9A-A92D-4DF3-8D39-D3F8A8C656B3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketFiyatlari", "MarketFiyatlari\MarketFiyatlari.csproj", "{870C91E2-8962-45BB-BDA9-5347A82E3BF0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -41,6 +43,18 @@ Global
 		{2C767B9A-A92D-4DF3-8D39-D3F8A8C656B3}.Release|x64.Build.0 = Release|Any CPU
 		{2C767B9A-A92D-4DF3-8D39-D3F8A8C656B3}.Release|x86.ActiveCfg = Release|Any CPU
 		{2C767B9A-A92D-4DF3-8D39-D3F8A8C656B3}.Release|x86.Build.0 = Release|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Debug|x64.Build.0 = Debug|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Debug|x86.Build.0 = Debug|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Release|x64.ActiveCfg = Release|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Release|x64.Build.0 = Release|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Release|x86.ActiveCfg = Release|Any CPU
+		{870C91E2-8962-45BB-BDA9-5347A82E3BF0}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

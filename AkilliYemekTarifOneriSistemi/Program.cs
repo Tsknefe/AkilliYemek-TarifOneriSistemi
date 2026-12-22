@@ -1,3 +1,4 @@
+using MarketFiyatlari;
 using System.Globalization;
 using System.Threading.RateLimiting;
 using AkilliYemekTarifOneriSistemi.Art;
@@ -92,12 +93,15 @@ builder.Services.AddHttpClient<IHalPriceClient, HalPriceClient>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
 });
 builder.Services.AddScoped<IPriceService, PriceService>();
-builder.Services.Configure<MarketSourceOptions>(config.GetSection("Prices:Market"));
-builder.Services.AddHttpClient<IMarketSource, JsonMarketSource>(http =>
+var crawl = config.GetSection("Prices:Market").Get<CrawlOptions>() ?? new CrawlOptions();
+builder.Services.AddSingleton(crawl);
+builder.Services.AddHttpClient("market", http =>
 {
-    http.Timeout = TimeSpan.FromSeconds(30);
-    http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/6.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
-});
+    http.Timeout = TimeSpan.FromSeconds(45);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd($"{SokCrawler.Agent}/7.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
+    http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("tr");
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(10) });
+builder.Services.AddSingleton<IMarketCrawler>(sp => new SokCrawler(sp.GetRequiredService<IHttpClientFactory>().CreateClient("market"), crawl));
 builder.Services.AddSingleton<MarketPriceFeed>();
 builder.Services.AddSingleton<IMarketPriceFeed>(sp => sp.GetRequiredService<MarketPriceFeed>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MarketPriceFeed>());

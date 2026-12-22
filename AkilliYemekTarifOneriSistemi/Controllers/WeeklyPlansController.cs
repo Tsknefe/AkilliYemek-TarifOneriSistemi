@@ -134,9 +134,8 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             ViewBag.Plan = plan;
             var prices = await _prices.ForShoppingAsync(items);
             var seen = prices.Offers.SelectMany(o => o).Select(o => o.SeenAt).ToList();
-            ViewBag.PlanId = id;
             ViewBag.Prices = prices;
-            ViewBag.Feed = new FeedState(_feed.Source, _feed.Request(items.Select(i => i.IngredientId)), seen.Count == 0 ? null : seen.Max());
+            ViewBag.Feed = new FeedState(_feed.Status, seen.Count == 0 ? null : seen.Max());
             return View(items);
         }
 

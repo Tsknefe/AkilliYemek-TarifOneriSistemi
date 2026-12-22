@@ -25,7 +25,7 @@
     <section class="hesap" aria-label="En hesaplı alışveriş">
         @if (prices.Single is { } one)
         {
-            <div class="sepet"><span>Tek markette</span><strong>@one.Markets[0]</strong><b class="num">@Lira(one.Total)</b><span class="num">@one.Lines.Count malzeme burada</span></div>
+            <div class="sepet"><span>@(feed.Now.Sources.Count > 1 ? "Tek markette" : "Tahmini tutar")</span><strong>@one.Markets[0]</strong><b class="num">@Lira(one.Total)</b><span class="num">@one.Lines.Count malzeme burada</span></div>
             @if (prices.Pair is { } two)
             {
                 <div class="sepet iki"><span>İki markete bölersen</span><strong>@string.Join(" ve ", two.Markets)</strong><b class="num">@Lira(two.Total)</b>
@@ -35,9 +35,9 @@
         }
         else
         {
-            <div>@if (feed.Waiting > 0) { <h2>En ucuz market hesaplanıyor</h2><p>Listendeki malzemelerin fiyatları çekiliyor. Bitince sonuç burada kendiliğinden görünür.</p> }
-                else if (feed.Source.Enabled) { <h2>Şu an market fiyatı alınamıyor</h2><p>Kaynağa yeniden bağlanınca en ucuz market burada görünür. Şimdilik sebze ve meyvede günlük hal fiyatları var.</p> }
-                else { <h2>Şimdilik hal fiyatları gösteriliyor</h2><p>Market fiyatlarını veren kaynak bağlanınca bu listenin en ucuz marketi burada kendiliğinden hesaplanır.</p> }</div>
+            <div>@if (feed.Now.Working) { <h2>Sepet tutarı hesaplanıyor</h2><p>Market fiyatları okunuyor. Bitince tutar burada kendiliğinden görünür.</p> }
+                else if (feed.Now.Sources.Count > 0) { <h2>Şu an market fiyatı alınamıyor</h2><p>Bir süre sonra kendiliğinden yeniden denenecek. Şimdilik sebze ve meyvede günlük hal fiyatları var.</p> }
+                else { <h2>Şimdilik hal fiyatları gösteriliyor</h2><p>Market fiyatlarını okuma kapalı.</p> }</div>
         }
     </section>
     <partial name="_FiyatDurumu" model="feed" />
@@ -54,7 +54,7 @@
                     <div class="satir">
                         <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><img src="/gorsel/malzeme/@(Sprites.Key(head, i.Aisle)).svg" alt="" />
                             <span class="ad"><span>@i.IngredientName</span>
-                                @if (best.Market != null) { <small class="ucuz num">En ucuz @best.Market, @Lira(best.Cost)</small> }
+                                @if (best.Market != null) { <small class="ucuz num">@(prices.Offers[i.IngredientId].Count() > 1 ? "En ucuz " : "")@best.Market, @Lira(best.Cost)</small> }
                                 else if (head != null && prices.Hal.PerKg.TryGetValue(head.Name, out var hal)) { <small class="num">@HalText(head, hal)</small> }</span>
                             <strong class="num">@i.DisplayText</strong></label>
                         @if (best.Market != null) { <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Item", "Prices", new { id = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button> }

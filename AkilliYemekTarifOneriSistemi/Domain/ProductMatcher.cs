@@ -1,19 +1,25 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using MarketFiyatlari;
 
 namespace AkilliYemekTarifOneriSistemi.Domain
 {
     /// Markette satılan paket. Tartıyla satılanda Grams 1000'dir.
     public sealed record Pack(double Grams, bool ByWeight);
 
-    public sealed record StoreProduct(string Name, string Market, decimal Price, DateTime SeenAt);
+    /// Bir marketin ürünleri. Adlar bir kez sözcüklere ayrılır, her malzemede yeniden ayrılmaz.
+    public sealed class Shelf(IEnumerable<MarketProduct> products)
+    {
+        public IReadOnlyList<(MarketProduct Product, List<string> Tokens)> Items { get; } = products.Where(p => p.Price > 0).Select(p => (p, ProductMatcher.Tokens(p.Name))).ToList();
+    }
 
     /// "Pınar Yarım Yağlı Süt 1 L" gibi ürün adlarını tarif malzemesiyle eşleştirir. Emin olunmayan ürün atlanır.
     public static class ProductMatcher
     {
-        // malzeme=aranan adlar;izin verilen sözcükler. Listede olmayan malzeme kendi adıyla aranır. İlk ad kaynağa sorulan addır.
+        // malzeme=aranan adlar;izin verilen sözcükler. Listede olmayan malzeme kendi adıyla aranır, karşısı boş olan aranmaz.
         private const string Names = """
-Asma yaprağı=asma yaprağı,salamura yaprak,bağ yaprağı
+Marul=marul,kıvırcık;salata
+Asma yaprağı=asma yaprağı,asma yaprak,salamura yaprak,bağ yaprağı
 Ayçiçek yağı=ayçiçek yağı,ayçiçekyağı
 Zeytinyağı=zeytinyağı,zeytin yağı
 Biber=sivri biber,çarliston biber,yeşil biber,köy biberi
@@ -37,7 +43,9 @@ Karides=karides;dondurulmuş,donuk
 Makarna=makarna,spagetti
 Nane=kuru nane,nane
 Taze nane=taze nane
-Pirinç=pirinç
+Pirinç=pirinç;pilavlık
+Bulgur=bulgur;pilavlık
+Sucuk=dana kangal sucuk,dana sucuk,kangal sucuk,sucuk
 Süt=süt
 Şeker=toz şeker
 Tarhana=tarhana;çorbası
@@ -45,7 +53,7 @@ Tavuk göğsü=tavuk göğüs,tavuk göğüs bonfile,piliç göğüs bonfile,pil
 Tavuk but=tavuk but,piliç but,tavuk baget,piliç baget
 Toz biber=toz biber,kırmızı toz biber,tatlı toz biber
 Un=un,buğday unu
-Vanilya=vanilin,vanilya;şekerli
+Vanilya=şekerli vanilin,vanilin,vanilya
 Yulaf ezmesi=yulaf ezmesi,yulaf;ezmesi
 Tahin=tahin
 Yumurta=yumurta,tavuk yumurtası
@@ -70,7 +78,7 @@ mix,hazır,yemek,yemeği,dondurulmuş,donuk,haşlanmış,rendesi,kurusu,kurutulm
         private static readonly Regex Count = new(@"\b(\d+)\s*(?:['’]?\s*l[iu]k?|adet|ad)\b", RegexOptions.Compiled);
         private static readonly Regex Bare = new(@"\b(kg|kilogram|adet|demet|bag)\b", RegexOptions.Compiled);
 
-        private sealed record Rule(string Query, List<string[]> Phrases, HashSet<string> Blocked);
+        private sealed record Rule(List<string[]> Phrases, HashSet<string> Blocked);
 
         private static readonly HashSet<string> BlockedWords = Blocked.Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(TurkishText.Fold).ToHashSet();
         private static readonly Dictionary<string, (string[] Names, string[] Allowed)> Table = Names.Split('\n', StringSplitOptions.RemoveEmptyEntries)
@@ -88,17 +96,17 @@ mix,hazır,yemek,yemeği,dondurulmuş,donuk,haşlanmış,rendesi,kurusu,kurutulm
             if (names.Length == 0) return null;
             var phrases = names.Select(n => TurkishText.Tokens(n).ToArray()).OrderByDescending(p => p.Length).ToList();
             var free = allowed.Select(TurkishText.Fold).ToHashSet();
-            return new Rule(names[0], phrases, BlockedWords.Where(b => !free.Contains(b)).ToHashSet());
+            return new Rule(phrases, BlockedWords.Where(b => !free.Contains(b)).ToHashSet());
         });
 
-        /// Kaynağa sorulacak ürün adı. Yalnızca başka bir malzemeden elde edilenlerde (yumurta sarısı) boştur.
-        public static string? QueryFor(string ingredient) => RuleFor(ingredient)?.Query;
+        public static List<string> Tokens(string product) => TurkishText.Tokens(Noise.Replace(TurkishText.Fold(product), " "));
 
         /// Ürün bu malzemeyse paketini verir.
-        public static Pack? Match(string ingredient, string product)
+        public static Pack? Match(string ingredient, string product) => Match(ingredient, product, Tokens(product));
+
+        private static Pack? Match(string ingredient, string product, List<string> tokens)
         {
             if (RuleFor(ingredient) is not { } rule || IngredientCatalog.ClassifyCached(ingredient).Head is not { } head) return null;
-            var tokens = TurkishText.Tokens(Noise.Replace(TurkishText.Fold(product), " "));
 
             foreach (var phrase in rule.Phrases)
             {
@@ -149,40 +157,20 @@ mix,hazır,yemek,yemeği,dondurulmuş,donuk,haşlanmış,rendesi,kurusu,kurutulm
             };
         }
 
-        /// Her markette bu malzeme için tek ürün seçer: alışılmış pakete yakın olanların kilosu en ucuz olanı.
-        public static List<(StoreProduct Product, Pack Pack)> Pick(string ingredient, IEnumerable<StoreProduct> products)
+        /// Bu malzeme için tek ürün seçer: alışılmış pakete yakın olanların kilosu en ucuz olanı. Ortancadan çok sapan fiyat atlanır.
+        public static (MarketProduct Product, Pack Pack)? Pick(string ingredient, Shelf shelf)
         {
-            var found = products.Where(p => p.Price > 0).Select(p => (Product: p, Pack: Match(ingredient, p.Name)!)).Where(x => x.Pack != null).ToList();
-            if (found.Count == 0) return found;
+            var found = shelf.Items.Select(p => (p.Product, Pack: Match(ingredient, p.Product.Name, p.Tokens)!)).Where(x => x.Pack != null).ToList();
+            if (found.Count == 0) return null;
 
-            decimal PerKg((StoreProduct Product, Pack Pack) x) => x.Product.Price / (decimal)x.Pack.Grams * 1000;
+            decimal PerKg((MarketProduct Product, Pack Pack) x) => x.Product.Price / (decimal)x.Pack.Grams * 1000;
             var middle = found.Select(PerKg).Order().ElementAt(found.Count / 2);
             var head = IngredientCatalog.ClassifyCached(ingredient).Head!;
             var (amount, unit) = PackSizes.For(head);
             var usual = unit == "tarti" ? 1000 : UnitConverter.ToGrams(amount, unit, head) ?? 1000;
 
-            return found.Where(x => PerKg(x) >= middle / 3 && PerKg(x) <= middle * 3).GroupBy(x => x.Product.Market)
-                .Select(g => g.OrderBy(x => x.Pack.ByWeight || x.Pack.Grams >= usual * 0.4 && x.Pack.Grams <= usual * 2 ? 0 : 1).ThenBy(PerKg).First())
-                .ToList();
-        }
-    }
-
-    public static class MarketNames
-    {
-        private static readonly (string Key, string Name)[] Known =
-        {
-            ("a101", "A101"), ("bim", "BİM"), ("carrefour", "CarrefourSA"), ("hakmar", "Hakmar"), ("migros", "Migros"), ("sok", "ŞOK"),
-            ("tarimkredi", "Tarım Kredi"), ("koop", "Tarım Kredi")
-        };
-
-        /// "BIM", "sok_market", "Tarım Kredi Koop." gibi yazımları tek ada çevirir. Tanınmayan satıcı alınmaz.
-        public static string? Of(string? value)
-        {
-            var words = Regex.Split(TurkishText.Fold(value?.Replace('I', 'i')), @"[^a-z0-9]+").Where(w => w.Length > 0).ToList();
-            var joined = string.Concat(words);
-            foreach (var (key, name) in Known)
-                if (joined == key || words.Contains(key) || key.Length > 4 && joined.Contains(key) || key == "a101" && joined.StartsWith(key)) return name;
-            return null;
+            return found.Where(x => PerKg(x) >= middle / 3 && PerKg(x) <= middle * 3)
+                .OrderBy(x => x.Pack.ByWeight || x.Pack.Grams >= usual * 0.4 && x.Pack.Grams <= usual * 2 ? 0 : 1).ThenBy(PerKg).First();
         }
     }
 }
