@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using AkilliYemekTarifOneriSistemi.Art;
 using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Data.Seed;
 using AkilliYemekTarifOneriSistemi.Services;
@@ -95,6 +96,7 @@ builder.Services.AddScoped<ISupportChatService, SupportChatService>();
 builder.Services.AddScoped<IKitchenAssistant, KitchenAssistant>();
 
 var app = builder.Build();
+RecipeVisual.Initialize(app.Environment.WebRootPath);
 
 using (var scope = app.Services.CreateScope())
     await DatabaseInitializer.InitializeAsync(scope.ServiceProvider, config, app.Logger);

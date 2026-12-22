@@ -1,60 +1,43 @@
 @model WeeklyPlan
+@using Microsoft.AspNetCore.Mvc.Rendering
 @{
     var tr = new System.Globalization.CultureInfo("tr-TR");
     ViewData["Title"] = Model.Title ?? "Haftalık plan";
     var recipes = (List<SelectListItem>)ViewBag.Recipes;
     var meals = Meals.All.Where(m => m != Meals.Snack || Model.Items.Any(i => i.MealType == Meals.Snack)).ToArray();
 }
-@using Microsoft.AspNetCore.Mvc.Rendering
-<div class="stack" style="gap:1.75rem">
+<div class="stack" style="gap:2rem">
     <div class="row between">
-        <div class="stack" style="gap:.3rem">
-            <h1>@(Model.Title ?? "Haftalık plan")</h1>
-            <span class="muted">@Model.StartDate.ToString("d MMMM", tr) – @Model.StartDate.AddDays(6).ToString("d MMMM yyyy", tr), @Model.Persons kişi</span>
-        </div>
-        <div class="row noprint">
-            <a class="btn" asp-action="ShoppingList" asp-route-id="@Model.Id">Alışveriş listesi</a>
-            <a class="btn alt" asp-action="ExportPdf" asp-route-id="@Model.Id">PDF indir</a>
-        </div>
+        <div class="stack" style="gap:.5rem"><h1>@(Model.Title ?? "Haftalık plan")</h1><span class="muted">@Model.StartDate.ToString("d MMMM", tr) – @Model.StartDate.AddDays(6).ToString("d MMMM yyyy", tr), @Model.Persons kişi@(Model.TargetCaloriesSnapshot > 0 ? $", günlük hedef {Model.TargetCaloriesSnapshot.ToString("N0", tr)} kcal" : "")</span></div>
+        <div class="row noprint"><a class="btn" asp-action="ShoppingList" asp-route-id="@Model.Id"><svg class="i"><use href="#sepet" /></svg>Alışveriş listesi</a><a class="btn alt" asp-action="ExportPdf" asp-route-id="@Model.Id"><svg class="i"><use href="#indir" /></svg>PDF indir</a></div>
     </div>
-    @for (var d = 0; d < 7; d++)
-    {
-        var date = Model.StartDate.Date.AddDays(d);
-        var items = Model.Items.Where(i => i.DayOfWeek == date.DayOfWeek).ToList();
-        var kcal = items.Sum(i => (i.Recipe.PerServing()?.Calories ?? 0) * (double)i.Portions);
-        <section class="day" id="gun-@d">
-            <partial name="_DayHead" model="(date, kcal, Model.TargetCaloriesSnapshot)" />
-            <div class="tray" style="--cols:@meals.Length">
+    <div class="pano" style="--satir:@(meals.Length + 1)" tabindex="0" role="group" aria-label="Haftalık plan" data-pano>
+        @for (var d = 0; d < 7; d++)
+        {
+            var date = Model.StartDate.Date.AddDays(d);
+            var items = Model.Items.Where(i => i.DayOfWeek == date.DayOfWeek).ToList();
+            <section class="gun">
+                <partial name="_DayHead" model="(date, items.Sum(i => (i.Recipe.PerServing()?.Calories ?? 0) * (double)i.Portions), Model.TargetCaloriesSnapshot)" />
                 @foreach (var meal in meals)
                 {
                     var item = items.FirstOrDefault(i => i.MealType == meal);
                     if (item != null)
                     {
-                        <div class="well">
-                            <partial name="_Pic" model="item.Recipe.ImageUrl" />
-                            <div class="body">
-                                <span class="meal">@meal</span>
-                                <a class="dish" asp-controller="Recipes" asp-action="Details" asp-route-id="@item.RecipeId">@item.Recipe.Title</a>
-                                <span class="muted num">@(item.Recipe.PerServing() is { } n ? $"{n.Calories * (double)item.Portions:0} kcal" : "Kalori bilinmiyor")@(item.Portions == 1 ? "" : $", {item.Portions:0.#} porsiyon")</span>
-                                <div class="acts noprint">
-                                    <form asp-action="SwapMeal" asp-route-itemId="@item.Id" asp-route-planId="@Model.Id" method="post"><button class="link">Değiştir</button></form>
-                                    <form asp-action="RemoveMeal" asp-route-itemId="@item.Id" asp-route-planId="@Model.Id" method="post"><button class="link">Kaldır</button></form>
-                                </div>
-                            </div>
-                        </div>
+                        var v = RecipeVisual.Of(item.Recipe);
+                        <article class="oge"><div class="ortu" style="@v.Style"><partial name="_Dish" model="v" />
+                            <div class="islem noprint">
+                                <form asp-action="SwapMeal" asp-route-itemId="@item.Id" asp-route-planId="@Model.Id" method="post"><button class="icon-btn" title="Başka tarif getir" aria-label="@item.Recipe.Title yerine başka tarif getir"><svg class="i don"><use href="#don" /></svg></button></form>
+                                <form asp-action="RemoveMeal" asp-route-itemId="@item.Id" asp-route-planId="@Model.Id" method="post"><button class="icon-btn" title="Kaldır" aria-label="@item.Recipe.Title tarifini kaldır"><svg class="i"><use href="#kapat" /></svg></button></form>
+                            </div></div>
+                            <div class="bilgi"><span class="ogun-ad">@meal</span><a asp-controller="Recipes" asp-action="Details" asp-route-id="@item.RecipeId">@item.Recipe.Title</a><span class="muted num">@(item.Recipe.PerServing() is { } n ? $"{n.Calories * (double)item.Portions:0} kcal" : "Kalori bilinmiyor")@(item.Portions == 1 ? "" : $", {item.Portions:0.#} porsiyon")</span></div></article>
                     }
                     else
                     {
-                        <div class="well empty">
-                            <form class="body" asp-action="AddMeal" asp-route-planId="@Model.Id" asp-route-day="@date.DayOfWeek" asp-route-meal="@meal" method="post">
-                                <span class="meal">@meal</span>
-                                <select name="recipeId" required aria-label="@meal için tarif"><option value="">Tarif seç</option>@foreach (var r in recipes) { <option value="@r.Value">@r.Text</option> }</select>
-                                <button class="btn small alt">Ekle</button>
-                            </form>
-                        </div>
+                        <div class="oge bos"><form asp-action="AddMeal" asp-route-planId="@Model.Id" asp-route-day="@date.DayOfWeek" asp-route-meal="@meal" method="post">
+                            <span class="ogun-ad">@meal</span><select name="recipeId" required aria-label="@meal için tarif"><option value="">Tarif seç</option>@foreach (var r in recipes) { <option value="@r.Value">@r.Text</option> }</select><button class="btn small koyu">Ekle</button></form></div>
                     }
                 }
-            </div>
-        </section>
-    }
+            </section>
+        }
+    </div>
 </div>

@@ -115,7 +115,7 @@ class _RecipeRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            SizedBox(width: 108, height: 80, child: DishImage(recipe.imageUrl)),
+            SizedBox(width: 104, height: 104, child: DishImage(recipe.imageUrl)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

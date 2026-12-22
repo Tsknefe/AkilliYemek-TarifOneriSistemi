@@ -15,10 +15,11 @@
     <link rel="icon" href="~/favicon.ico" />
 </head>
 <body>
+    <partial name="_Icons" />
     <a class="skip" href="#icerik">İçeriğe geç</a>
     <header class="top">
         <div class="wrap">
-            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><img src="~/images/logo.png" alt="Porsiyon ana sayfa" width="106" height="54" /></a>
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><img src="~/images/logo.png" alt="Porsiyon ana sayfa" width="98" height="50" /></a>
             <button class="btn alt small menu-btn" aria-expanded="false" aria-controls="menu">Menü</button>
             <nav class="nav" id="menu" aria-label="Ana menü">
                 <a asp-area="" asp-controller="Recommendations" asp-action="Index" aria-current="@Here("/Recommendations")">Ne pişirsem?</a>
@@ -38,7 +39,7 @@
                 else
                 {
                     <a asp-area="Identity" asp-page="/Account/Login" class="push">Giriş yap</a>
-                    <a asp-area="Identity" asp-page="/Account/Register">Hesap oluştur</a>
+                    <a asp-area="Identity" asp-page="/Account/Register" class="cta">Hesap oluştur</a>
                 }
             </nav>
         </div>
@@ -54,15 +55,15 @@
             </div>
         </nav>
     }
-    <main id="icerik">
-        <div class="wrap">
-            <partial name="_Flash" />
-            @RenderBody()
-        </div>
+    @{ var bleed = ViewData["Bleed"] is true; }
+    <main id="icerik" class="@(bleed ? "bleed" : "")">
+        <div class="wrap"><partial name="_Flash" /></div>
+        @if (bleed) { @RenderBody() }
+        else { <div class="wrap">@RenderBody()</div> }
     </main>
     <footer class="foot">
         <div class="wrap">
-            <span>Porsiyon, akıllı yemek ve tarif öneri sistemi</span>
+            <img src="~/images/logo-white.png" alt="Porsiyon" width="90" height="46" />
             <span>Besin değerleri yaklaşıktır. Alerjin varsa paket etiketini de kontrol et. <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a></span>
         </div>
     </footer>

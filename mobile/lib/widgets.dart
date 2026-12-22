@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'api.dart';
 import 'theme.dart';
@@ -66,7 +67,7 @@ class _LoaderState<T> extends State<Loader<T>> {
 }
 
 class DishImage extends StatelessWidget {
-  const DishImage(this.path, {super.key, this.radius = 6});
+  const DishImage(this.path, {super.key, this.radius = 20});
   final String? path;
   final double radius;
 
@@ -77,6 +78,16 @@ class DishImage extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url == null
           ? const _Plate()
+          : Uri.parse(url).path.endsWith('.svg')
+          ? SvgPicture.network(
+              url,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              excludeFromSemantics: true,
+              placeholderBuilder: (_) => const ColoredBox(color: Renk.celikAcik),
+              errorBuilder: (_, _, _) => const _Plate(),
+            )
           : Image.network(
               url,
               fit: BoxFit.cover,
@@ -122,38 +133,19 @@ class _Plate extends StatelessWidget {
   );
 }
 
-/// Tabldot tepsisi: günün öğünleri tepsinin gözlerinde durur.
+/// Günün öğünlerini tek blokta toplar.
 class Tray extends StatelessWidget {
   const Tray({super.key, required this.children});
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: Renk.celikKoyu),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFDFE5E7), Color(0xFFC3CCCF), Color(0xFFD6DDDF)],
-      ),
-    ),
-    child: Column(
-      children: [
-        for (final (i, c) in children.indexed) ...[
-          if (i > 0) const SizedBox(height: 8),
-          Material(
-            color: Renk.zemin,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(13),
-              side: const BorderSide(color: Color(0xFF9FAAAE)),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: c,
-          ),
-        ],
-      ],
+  Widget build(BuildContext context) => Material(
+    color: Renk.celikAcik,
+    borderRadius: BorderRadius.circular(26),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: Column(children: children),
     ),
   );
 }
@@ -167,10 +159,7 @@ class Note extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: stop ? Renk.uyari : Renk.hardalAcik,
-      border: Border(left: BorderSide(color: stop ? Renk.bordo : Renk.hardal, width: 5)),
-    ),
+    decoration: BoxDecoration(color: stop ? Renk.uyari : Renk.hardalAcik, borderRadius: BorderRadius.circular(12)),
     child: Text(text),
   );
 }

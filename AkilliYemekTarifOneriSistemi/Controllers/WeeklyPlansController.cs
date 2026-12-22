@@ -31,7 +31,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         public async Task<IActionResult> Index() => View(await _context.WeeklyPlans.AsNoTracking()
-            .Include(p => p.Items).ThenInclude(i => i.Recipe)
+            .Include(p => p.Items).ThenInclude(i => i.Recipe).ThenInclude(r => r.RecipeIngredients)
             .Where(p => p.UserId == UserId).OrderByDescending(p => p.StartDate).ToListAsync());
 
         public async Task<IActionResult> Preview(DateTime? start, int? seed, int? persons, bool snack = false, bool shuffle = false)

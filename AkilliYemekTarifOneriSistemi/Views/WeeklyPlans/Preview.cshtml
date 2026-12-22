@@ -2,48 +2,37 @@
 @{ ViewData["Title"] = "Plan önizlemesi"; var tr = new System.Globalization.CultureInfo("tr-TR"); }
 @if (Model == null)
 {
-    <div class="stack">
-        <h1>Plan oluşturulamadı</h1>
-        <p>Beslenme tercihine ve alerjilerine uyan, besin değeri bilinen tarif yok. Tercihlerini gözden geçir ya da yeni tarif eklenmesini bekle.</p>
-        <div class="row"><a class="btn" asp-controller="UserAllergies" asp-action="Index">Tercihlerimi aç</a></div>
-    </div>
+    <div class="bosluk"><img src="/gorsel/malzeme/yumurta.svg" alt="" /><h1>Plan oluşturulamadı</h1><p>Beslenme tercihine ve alerjilerine uyan, besin değeri bilinen tarif yok. Tercihlerini gözden geçir ya da yeni tarif eklenmesini bekle.</p><a class="btn" asp-controller="UserAllergies" asp-action="Index">Tercihlerimi aç</a></div>
     return;
 }
 <div class="stack" style="gap:1.75rem">
-    <div class="stack" style="gap:.5rem">
-        <h1>Plan önizlemesi</h1>
-        <p>Günlük hedefin @Model.Health.Target.ToString("N0", tr) kcal. Beğenmediysen yeniden karıştır, kaydettikten sonra öğünleri tek tek değiştirebilirsin.</p>
+    <div class="stack" style="gap:.6rem">
+        <h1>Bu hafta böyle olsun mu?</h1>
+        <p>Günler @Model.Health.Target.ToString("N0", tr) kcal hedefine göre kuruldu. Kaydettikten sonra öğünleri tek tek değiştirebilirsin.</p>
         @if (Model.Health.Note != null) { <div class="note">@Model.Health.Note</div> }
     </div>
-    <form method="get" data-auto class="filters" style="grid-template-columns:repeat(3,1fr) auto auto">
+    <form method="get" data-auto class="arac">
         <div><label for="start">Başlangıç</label><input id="start" type="date" name="start" value="@Model.Start.ToString("yyyy-MM-dd")" /></div>
         <div><label for="persons">Kaç kişi</label><input id="persons" type="number" name="persons" min="1" max="12" value="@Model.Persons" /></div>
         <div><label for="snack">Ara öğün</label><select id="snack" name="snack"><option value="false">Yok</option><option value="true" selected="@Model.WithSnack">Günde bir</option></select></div>
         <input type="hidden" name="seed" value="@Model.Seed" />
-        <button class="btn alt" name="shuffle" value="true">Yeniden karıştır</button>
-        <button class="btn" form="save">Planı kaydet</button>
+        <div class="sag"><button class="btn alt" name="shuffle" value="true"><svg class="i"><use href="#don" /></svg>Yeniden karıştır</button><button class="btn" form="save">Planı kaydet</button></div>
     </form>
     <form id="save" asp-action="Save" method="post">
         <input type="hidden" name="start" value="@Model.Start.ToString("yyyy-MM-dd")" /><input type="hidden" name="seed" value="@Model.Seed" />
         <input type="hidden" name="persons" value="@Model.Persons" /><input type="hidden" name="snack" value="@(Model.WithSnack ? "true" : "false")" />
     </form>
-    @foreach (var day in Model.Days)
-    {
-        <section class="day">
-            <partial name="_DayHead" model="(day.Date, day.Calories, Model.Health.Target)" />
-            <div class="tray" style="--cols:@day.Meals.Count">
+    <div class="pano" style="--satir:@(Model.Days.Max(d => d.Meals.Count) + 1)" tabindex="0" role="group" aria-label="Haftalık plan">
+        @foreach (var day in Model.Days)
+        {
+            <section class="gun">
+                <partial name="_DayHead" model="(day.Date, day.Calories, Model.Health.Target)" />
                 @foreach (var m in day.Meals)
                 {
-                    <div class="well">
-                        <partial name="_Pic" model="m.ImageUrl" />
-                        <div class="body">
-                            <span class="meal">@m.Meal</span>
-                            <a class="dish" asp-controller="Recipes" asp-action="Details" asp-route-id="@m.RecipeId">@m.Title</a>
-                            <span class="muted num">@m.Calories?.ToString("0") kcal@(m.Portions == 1 ? "" : $", {m.Portions:0.#} porsiyon")</span>
-                        </div>
-                    </div>
+                    <article class="oge"><div class="ortu" style="@m.Visual.Style"><partial name="_Dish" model="m.Visual" /></div>
+                        <div class="bilgi"><span class="ogun-ad">@m.Meal</span><a asp-controller="Recipes" asp-action="Details" asp-route-id="@m.RecipeId">@m.Title</a><span class="muted num">@m.Calories?.ToString("0") kcal@(m.Portions == 1 ? "" : $", {m.Portions:0.#} porsiyon")</span></div></article>
                 }
-            </div>
-        </section>
-    }
+            </section>
+        }
+    </div>
 </div>

@@ -1,5 +1,8 @@
 @model FoodPreferencesViewModel
 @{ ViewData["Title"] = "Alerji ve tercihler"; }
+@{
+    var icons = new Dictionary<Allergen, string> { [Allergen.Gluten] = "un", [Allergen.Milk] = "sut", [Allergen.Egg] = "yumurta", [Allergen.Fish] = "somon", [Allergen.Shellfish] = "genel", [Allergen.Peanut] = "badem", [Allergen.TreeNut] = "ceviz", [Allergen.Soy] = "soya", [Allergen.Sesame] = "camfistigi", [Allergen.Mustard] = "bal", [Allergen.Celery] = "tazesogan", [Allergen.Sulphite] = "sirke" };
+}
 <div class="stack-lg medium">
     <div class="stack" style="gap:.4rem">
         <h1>Alerji ve tercihler</h1>
@@ -8,7 +11,7 @@
     <form asp-action="Groups" method="post" class="stack">
         <h2>Alerjen grupları</h2>
         <div class="picks">
-            @foreach (var a in FoodLabels.Allergens) { <label class="pick"><input type="checkbox" name="groups" value="@a.Key" checked="@Model.Groups.HasFlag(a.Key)" /><span>@a.Value</span></label> }
+            @foreach (var a in FoodLabels.Allergens) { <label class="pick"><input type="checkbox" name="groups" value="@a.Key" checked="@Model.Groups.HasFlag(a.Key)" /><span><img src="/gorsel/malzeme/@(icons[a.Key]).svg" alt="" />@a.Value</span></label> }
         </div>
         <div><button class="btn">Grupları kaydet</button></div>
     </form>
@@ -26,7 +29,7 @@
             </form>
             @if (items.Count > 0)
             {
-                <ul class="list">@foreach (var i in items) { <li><span>@i.Name</span><form asp-action="Remove" asp-route-kind="@kind" asp-route-ingredientId="@i.Id" method="post"><button class="link">Kaldır</button></form></li> }</ul>
+                <ul class="list">@foreach (var i in items) { <li><span class="row" style="font-weight:600"><img src="/gorsel/malzeme/@(Sprites.Key(i.CatalogHead(), i.Aisle)).svg" alt="" width="36" height="36" />@i.Name</span><form asp-action="Remove" asp-route-kind="@kind" asp-route-ingredientId="@i.Id" method="post"><button class="link">Kaldır</button></form></li> }</ul>
             }
         </section>
     }

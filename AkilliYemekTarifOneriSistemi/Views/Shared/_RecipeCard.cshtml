@@ -1,10 +1,7 @@
 @model Recipe
-<article class="dish-card">
-    <partial name="_Pic" model="Model.ImageUrl" />
+@{ var v = RecipeVisual.Of(Model); }
+<article class="card">
+    <div class="ortu kareli" style="@v.Style"><partial name="_Dish" model="v" /></div>
     <h3><a asp-controller="Recipes" asp-action="Details" asp-route-id="@Model.Id">@Model.Title</a></h3>
-    <div class="facts num">
-        <span>@Model.TotalMinutes dk</span>
-        @if (Model.PerServing() is { } n) { <span>@n.Calories.ToString("0") kcal</span> }
-        @if (DietRules.BestLabel(Model) is var d && d != "normal") { <span>@DietRules.Label(d)</span> }
-    </div>
+    <partial name="_Facts" model="Model" />
 </article>

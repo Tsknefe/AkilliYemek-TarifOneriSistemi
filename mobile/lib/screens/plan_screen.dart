@@ -136,7 +136,7 @@ class _PlanViewState extends State<_PlanView> {
         padding: const EdgeInsets.all(6),
         child: Row(
           children: [
-            SizedBox(width: 92, height: 76, child: DishImage(m.imageUrl, radius: 9)),
+            SizedBox(width: 92, height: 92, child: DishImage(m.imageUrl, radius: 18)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

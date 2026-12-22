@@ -98,4 +98,4 @@ cd mobile && flutter test
 
 ## Lisans
 
-MIT. Sofia Sans yazı tipi SIL Open Font License ile dağıtılır.
+MIT. Sofia Sans ve Bricolage Grotesque yazı tipleri SIL Open Font License ile dağıtılır.

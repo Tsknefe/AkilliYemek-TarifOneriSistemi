@@ -1,3 +1,4 @@
+using AkilliYemekTarifOneriSistemi.Art;
 using AkilliYemekTarifOneriSistemi.Data;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
@@ -41,7 +42,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
             var days = meals.GroupBy(m => m.Day).OrderBy(g => g.Key).Select(g => new PlanDay(
                 start.Date.AddDays(g.Key),
-                g.Select(m => new PlanMeal(0, m.Meal, m.Candidate.Recipe.Id, m.Candidate.Recipe.Title, m.Candidate.Recipe.ImageUrl,
+                g.Select(m => new PlanMeal(0, m.Meal, m.Candidate.Recipe.Id, m.Candidate.Recipe.Title, RecipeVisual.Of(m.Candidate.Recipe),
                     m.Candidate.Recipe.TotalMinutes, m.Portions, m.Calories)).ToList())).ToList();
 
             return new PlanPreview(start.Date, seed, Math.Clamp(persons ?? profile.HouseholdSize, 1, 12), withSnack, health, days);

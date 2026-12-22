@@ -42,7 +42,7 @@ class RecipeScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 36),
             children: [
-              AspectRatio(aspectRatio: 4 / 3, child: DishImage(d.recipe.imageUrl)),
+              AspectRatio(aspectRatio: 1, child: DishImage(d.recipe.imageUrl, radius: 28)),
               const SizedBox(height: 14),
               if (d.recipe.description != null) Text(d.recipe.description!, style: text.bodyLarge),
               const SizedBox(height: 6),

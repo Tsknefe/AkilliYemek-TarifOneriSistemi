@@ -5,10 +5,8 @@
     @if (h.Note != null) { <div class="note">@h.Note</div> }
     <section class="stack">
         <h2>Günlük hedefin</h2>
-        <div class="nutri num">
-            <div><b>@h.Target.ToString("N0", tr)</b>kcal</div><div><b>@h.Macros.Protein.ToString("0") g</b>Protein</div>
-            <div><b>@h.Macros.Fat.ToString("0") g</b>Yağ</div><div><b>@h.Macros.Carbs.ToString("0") g</b>Karbonhidrat</div>
-        </div>
+        <div class="besin"><partial name="_Ring" model="(h.Target, h.Macros.Protein, h.Macros.Fat, h.Macros.Carbs)" />
+            <div class="makro num"><div style="--renk:#a3182a"><b>@h.Macros.Protein.ToString("0") g</b>Protein</div><div style="--renk:#f4b63f"><b>@h.Macros.Fat.ToString("0") g</b>Yağ</div><div style="--renk:#1f7a6f"><b>@h.Macros.Carbs.ToString("0") g</b>Karbonhidrat</div></div></div>
         <p class="hint">Mifflin-St Jeor formülüyle hesaplandı. Kilonu korumak için tahmini ihtiyacın @h.Maintenance.ToString("N0", tr) kcal. Vücut kitle indeksin @h.Bmi.ToString("0.0", tr) (@h.BmiCategory).</p>
     </section>
     <section class="stack">

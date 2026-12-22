@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^9.2.2
+  flutter_svg: ^2.0.17
   http: ^1.2.2
 
 dev_dependencies:
@@ -30,7 +31,7 @@ flutter:
         - asset: assets/fonts/SofiaSans-400.ttf
         - asset: assets/fonts/SofiaSans-700.ttf
           weight: 700
-    - family: SofiaSansCondensed
+    - family: Bricolage
       fonts:
-        - asset: assets/fonts/SofiaSansCondensed-800.ttf
+        - asset: assets/fonts/BricolageGrotesque-800.ttf
           weight: 800

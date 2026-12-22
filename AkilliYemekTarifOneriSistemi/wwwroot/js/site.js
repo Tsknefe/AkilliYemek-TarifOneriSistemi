@@ -9,6 +9,69 @@
     menu.setAttribute("aria-expanded", open);
   });
 
+  const hero = $("[data-hero]");
+  if (hero) {
+    const text = $("textarea", hero), plate = $("[data-tabak]"), tiles = $$(".tile", hero);
+    const join = n => n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " ve " + n[n.length - 1].toLocaleLowerCase("tr");
+    const sentence = n => n.length ? join(n.map((x, i) => i ? x.toLocaleLowerCase("tr") : x)) + " var" : "";
+    const names = () => tiles.filter(t => t.getAttribute("aria-pressed") === "true").map(t => t.dataset.name);
+    let written = sentence(names());
+    const layout = () => {
+      const items = $$("img", plate), names = [...new Set(items.map(i => i.dataset.of))];
+      const queue = names.map(n => items.filter(i => i.dataset.of === n)), mixed = [];
+      while (queue.some(q => q.length)) queue.forEach(q => q.length && mixed.push(q.shift()));
+      const size = Math.min(27, 74 / Math.sqrt(mixed.length || 1));
+      mixed.forEach((img, i) => {
+        const a = (i * 137.5 - 60) * Math.PI / 180, r = 27 * Math.sqrt((i + .45) / mixed.length);
+        img.style.left = 50 + r * Math.cos(a) + "%";
+        img.style.top = 50 + r * Math.sin(a) + "%";
+        img.style.width = size + "%";
+      });
+    };
+    const drop = tile => {
+      for (let k = 0; k < 4; k++) {
+        const img = new Image();
+        img.src = $("img", tile).src; img.alt = ""; img.dataset.of = tile.dataset.name;
+        img.style.setProperty("--a", (tiles.indexOf(tile) * 47 + k * 85) % 360 + "deg");
+        img.style.animationDelay = k * 60 + "ms";
+        plate.append(img);
+      }
+    };
+    tiles.forEach(t => {
+      if (t.getAttribute("aria-pressed") === "true") drop(t);
+      t.addEventListener("click", () => {
+        const on = t.getAttribute("aria-pressed") !== "true";
+        t.setAttribute("aria-pressed", on);
+        if (on) drop(t); else $$("img", plate).filter(i => i.dataset.of === t.dataset.name).forEach(i => i.remove());
+        layout();
+        const next = sentence(names());
+        text.value = text.value.startsWith(written) ? next + text.value.slice(written.length) : next;
+        written = next;
+      });
+    });
+    layout();
+  }
+
+  const portion = $("[data-porsiyon]");
+  if (portion) {
+    const base = +portion.dataset.porsiyon;
+    let now = base;
+    $$("button", portion).forEach((b, i) => b.addEventListener("click", () => {
+      now = Math.min(24, Math.max(1, now + (i ? 1 : -1)));
+      $(".num", portion).textContent = now;
+      $$("[data-miktar]").forEach(m => {
+        const v = m.dataset.miktar * now / base;
+        m.textContent = v.toLocaleString("tr", { maximumFractionDigits: v < 10 ? 2 : 0 }) + " " + m.dataset.birim;
+      });
+    }));
+  }
+
+  const board = $("[data-pano]");
+  if (board) {
+    try { board.scrollLeft = +sessionStorage.getItem("pano") || 0; scrollTo(0, +sessionStorage.getItem("pano-y") || 0); sessionStorage.removeItem("pano-y"); } catch { }
+    board.addEventListener("submit", () => { try { sessionStorage.setItem("pano", board.scrollLeft); sessionStorage.setItem("pano-y", scrollY); } catch { } });
+  }
+
   const search = $("[data-pick-search]");
   search?.addEventListener("input", () => {
     const q = fold(search.value.trim());

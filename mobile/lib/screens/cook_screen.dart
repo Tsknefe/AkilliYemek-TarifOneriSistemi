@@ -87,7 +87,7 @@ class _CookScreenState extends State<CookScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
         children: [
-          Text('Evde ne var?', style: text.headlineLarge),
+          Text('Evde ne varsa ondan pişir.', style: text.headlineLarge),
           const SizedBox(height: 14),
           TextField(
             controller: _text,
@@ -215,7 +215,7 @@ class _ResultTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(aspectRatio: 16 / 9, child: DishImage(item.recipe.imageUrl)),
+            AspectRatio(aspectRatio: 1.25, child: DishImage(item.recipe.imageUrl)),
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

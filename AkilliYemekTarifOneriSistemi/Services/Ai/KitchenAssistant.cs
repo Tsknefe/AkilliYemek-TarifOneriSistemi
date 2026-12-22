@@ -95,6 +95,13 @@ namespace AkilliYemekTarifOneriSistemi.Services.Ai
             ["Domates"] = [new("Domates salçası", "Beşte biri kadar", "Su ile aç."), new("Kapya biber", "Aynı miktar", "Tatlımsı bir tat verir.")],
             ["Şeker"] = [new("Pekmez", "Dörtte üçü kadar", "Rengi koyulaştırır."), new("Hurma", "Aynı miktar", "Püre halinde kullan.")],
             ["Bal"] = [new("Pekmez", "Aynı miktar", "Tadı daha yoğundur.")],
+            ["Somon"] = [new("Levrek", "Aynı miktar", "Daha hafif bir tadı var, birkaç dakika erken pişer."), new("Tavuk göğsü", "Aynı miktar", "İyice pişmesi için süreyi uzat.")],
+            ["Yumurta"] = [new("Tofu", "Yumurta başına 60 g", "Ezip zerdeçalla renklendirirsen çırpılmış yumurtaya benzer."), new("Nohut unu", "Yumurta başına 3 yemek kaşığı", "Aynı miktar suyla çırp.")],
+            ["Sucuk"] = [new("Dana kıyma", "Aynı miktar", "Kimyon ve pul biberle tatlandır."), new("Mantar", "Aynı miktar", "Etsiz seçenek.")],
+            ["Biber"] = [new("Kapya biber", "Aynı miktar", "Daha tatlıdır."), new("Kabak", "Aynı miktar", "Daha yumuşak bir tat verir.")],
+            ["Mantar"] = [new("Patlıcan", "Aynı miktar", "Biraz daha uzun kavur."), new("Kabak", "Aynı miktar", "Son dakikalarda ekle.")],
+            ["Brokoli"] = [new("Karnabahar", "Aynı miktar", "Pişme süresi benzerdir."), new("Ispanak", "Aynı miktar", "Son birkaç dakikada ekle.")],
+            ["Limon"] = [new("Sirke", "Limon başına 1 yemek kaşığı", "Azar azar ekleyip tadına bak.")],
             ["Limon suyu"] = [new("Sirke", "Yarısı kadar", "Azar azar ekleyip tadına bak.")]
         };
 

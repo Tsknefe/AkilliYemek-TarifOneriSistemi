@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AkilliYemekTarifOneriSistemi.Art;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 
@@ -81,7 +82,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
     public static class ApiMap
     {
         public static RecipeCardDto Card(Recipe r) => new(
-            r.Id, r.Title, r.Description, r.ImageUrl, r.TotalMinutes, r.Servings ?? 1, DietRules.Label(DietRules.BestLabel(r)),
+            r.Id, r.Title, r.Description, RecipeVisual.Url(r), r.TotalMinutes, r.Servings ?? 1, DietRules.Label(DietRules.BestLabel(r)),
             Meals.All.Where(m => r.HasMealTag(Meals.Tag(m))).ToList(),
             r.PerServing() is { } n ? (int)Math.Round(n.Calories) : null);
 
@@ -97,7 +98,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
             p.Items.GroupBy(i => p.DateOf(i.DayOfWeek)).OrderBy(g => g.Key).Select(g =>
             {
                 var meals = g.OrderBy(i => Array.IndexOf(Meals.All, i.MealType)).Select(i => new PlanMealDto(
-                    i.Id, i.MealType, i.RecipeId, i.Recipe.Title, i.Recipe.ImageUrl, i.Recipe.TotalMinutes, (double)i.Portions,
+                    i.Id, i.MealType, i.RecipeId, i.Recipe.Title, RecipeVisual.Url(i.Recipe), i.Recipe.TotalMinutes, (double)i.Portions,
                     i.Recipe.PerServing() is { } n ? (int)Math.Round(n.Calories * (double)i.Portions) : null)).ToList();
                 return new PlanDayDto(g.Key, meals.Sum(m => m.Calories ?? 0), meals);
             }).ToList());

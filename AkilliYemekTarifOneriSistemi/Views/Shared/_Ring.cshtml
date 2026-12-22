@@ -1,0 +1,17 @@
+@model (double Kcal, double Protein, double Fat, double Carbs)
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var total = Math.Max(1, Model.Protein * 4 + Model.Fat * 9 + Model.Carbs * 4);
+    var parts = new[] { (Model.Protein * 4 / total, "#a3182a"), (Model.Fat * 9 / total, "#f4b63f"), (Model.Carbs * 4 / total, "#1f7a6f") };
+    var at = 0.0;
+}
+<div class="halka">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+        @foreach (var (share, color) in parts)
+        {
+            <circle cx="60" cy="60" r="50" pathLength="100" fill="none" stroke="@color" stroke-width="16" stroke-dasharray="@(Math.Max(0, share * 100 - 1.5).ToString("0.##", inv)) 100" stroke-dashoffset="@((-at * 100).ToString("0.##", inv))" />
+            at += share;
+        }
+    </svg>
+    <div class="num"><b>@Model.Kcal.ToString("N0")</b>kcal</div>
+</div>

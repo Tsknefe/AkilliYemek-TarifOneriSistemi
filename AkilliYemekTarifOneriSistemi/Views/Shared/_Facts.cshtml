@@ -1,0 +1,6 @@
+@model Recipe
+<div class="facts num">
+    <span><svg class="i"><use href="#saat" /></svg>@Model.TotalMinutes dk</span>
+    @if (Model.PerServing() is { } n) { <span><svg class="i"><use href="#ates" /></svg>@n.Calories.ToString("0") kcal</span> }
+    @if (DietRules.BestLabel(Model) is var d && d != "normal") { <span><svg class="i"><use href="#yaprak" /></svg>@DietRules.Label(d)</span> }
+</div>

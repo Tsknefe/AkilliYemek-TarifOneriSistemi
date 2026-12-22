@@ -7,8 +7,8 @@
             <span class="muted">@plan.StartDate.ToString("d MMMM", tr) haftası, @plan.Persons kişi, @Model.Count malzeme</span>
         </div>
         <div class="row noprint">
-            <button class="btn" onclick="print()">Yazdır</button>
-            <a class="btn alt" asp-action="ExportCSV" asp-route-id="@plan.Id">CSV indir</a>
+            <button class="btn" onclick="print()"><svg class="i"><use href="#yazdir" /></svg>Yazdır</button>
+            <a class="btn alt" asp-action="ExportCSV" asp-route-id="@plan.Id"><svg class="i"><use href="#indir" /></svg>CSV indir</a>
             <a asp-action="Details" asp-route-id="@plan.Id">Plana dön</a>
         </div>
     </div>
@@ -20,7 +20,7 @@
                 <h2 style="margin-bottom:.4rem">@g.Key</h2>
                 @foreach (var i in g)
                 {
-                    <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><span>@i.IngredientName</span><strong class="num">@i.DisplayText</strong></label>
+                    <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><img src="/gorsel/malzeme/@(Sprites.Key(IngredientCatalog.ClassifyCached(i.IngredientName).Head, i.Aisle)).svg" alt="" /><span>@i.IngredientName</span><strong class="num">@i.DisplayText</strong></label>
                 }
             </section>
         }

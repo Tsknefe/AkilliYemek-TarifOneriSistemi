@@ -1,39 +1,21 @@
 @model RecipeListViewModel
 @{ ViewData["Title"] = "Tarifler"; }
-<div class="stack" style="gap:1.75rem">
+<div class="stack" style="gap:2rem">
     <h1>Tarifler</h1>
-    <form class="filters" method="get">
+    <nav class="haplar" aria-label="Öğüne göre">
+        <a class="hap" aria-current="@(Model.Meal == null ? "true" : null)" asp-action="Index" asp-route-q="@Model.Query" asp-route-diet="@Model.Diet" asp-route-minutes="@Model.Minutes" asp-route-meal="">Hepsi</a>
+        @foreach (var m in Meals.All) { <a class="hap" aria-current="@(Model.Meal == Meals.Tag(m) ? "true" : null)" asp-action="Index" asp-route-q="@Model.Query" asp-route-diet="@Model.Diet" asp-route-minutes="@Model.Minutes" asp-route-meal="@Meals.Tag(m)">@m</a> }
+    </nav>
+    <form class="filters" style="grid-template-columns:2.4fr 1fr 1fr auto" method="get">
         <div><label for="q">Ara</label><input id="q" name="q" value="@Model.Query" placeholder="Tarif veya malzeme" /></div>
-        <div>
-            <label for="meal">Öğün</label>
-            <select id="meal" name="meal">
-                <option value="">Hepsi</option>
-                @foreach (var m in Meals.All) { <option value="@Meals.Tag(m)" selected="@(Model.Meal == Meals.Tag(m))">@m</option> }
-            </select>
-        </div>
-        <div>
-            <label for="diet">Beslenme</label>
-            <select id="diet" name="diet">
-                <option value="">Hepsi</option>
-                @foreach (var d in DietRules.Labels.Where(x => x.Key != "normal")) { <option value="@d.Key" selected="@(Model.Diet == d.Key)">@d.Value</option> }
-            </select>
-        </div>
-        <div>
-            <label for="minutes">Süre</label>
-            <select id="minutes" name="minutes">
-                <option value="">Fark etmez</option>
-                @foreach (var t in new[] { 15, 30, 45, 60 }) { <option value="@t" selected="@(Model.Minutes == t)">En fazla @t dk</option> }
-            </select>
-        </div>
+        <input type="hidden" name="meal" value="@Model.Meal" />
+        <div><label for="diet">Beslenme</label><select id="diet" name="diet"><option value="">Hepsi</option>@foreach (var d in DietRules.Labels.Where(x => x.Key != "normal")) { <option value="@d.Key" selected="@(Model.Diet == d.Key)">@d.Value</option> }</select></div>
+        <div><label for="minutes">Süre</label><select id="minutes" name="minutes"><option value="">Fark etmez</option>@foreach (var t in new[] { 15, 30, 45, 60 }) { <option value="@t" selected="@(Model.Minutes == t)">En fazla @t dk</option> }</select></div>
         <button class="btn">Filtrele</button>
     </form>
     @if (Model.Recipes.Count == 0)
     {
-        <p>Bu ölçütlere uyan tarif yok. Filtrelerden birini kaldırıp tekrar dene. <a asp-action="Index" asp-route-q="" asp-route-meal="" asp-route-diet="" asp-route-minutes="">Filtreleri temizle</a></p>
+        <div class="bosluk"><img src="/gorsel/malzeme/mantar.svg" alt="" /><h2>Bu ölçütlere uyan tarif yok</h2><p>Filtrelerden birini kaldırıp tekrar dene.</p><a class="btn" href="/Recipes">Filtreleri temizle</a></div>
     }
-    else
-    {
-        <p class="muted">@Model.Recipes.Count tarif</p>
-        <div class="grid">@foreach (var r in Model.Recipes) { <partial name="_RecipeCard" model="r" /> }</div>
-    }
+    else { <div class="grid">@foreach (var r in Model.Recipes) { <partial name="_RecipeCard" model="r" /> }</div> }
 </div>

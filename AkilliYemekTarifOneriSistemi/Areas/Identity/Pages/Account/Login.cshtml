@@ -1,12 +1,14 @@
 @page
 @model LoginModel
-@{ ViewData["Title"] = "Giriş yap"; Layout = "/Views/Shared/_Layout.cshtml"; }
-<form method="post" class="stack narrow">
-    <h1>Giriş yap</h1>
+@{ ViewData["Title"] = "Giriş yap"; Layout = "/Views/Shared/_Layout.cshtml"; ViewData["Bleed"] = true; }
+<div class="kapi"><div class="form"><form method="post" class="stack" style="gap:1.25rem">
+    <h1>Tekrar hoş geldin</h1>
     <div asp-validation-summary="ModelOnly"></div>
     <input type="hidden" asp-for="ReturnUrl" />
     <div><label asp-for="Input.Email">E-posta</label><input asp-for="Input.Email" autocomplete="email" /><span asp-validation-for="Input.Email"></span></div>
     <div><label asp-for="Input.Password">Şifre</label><input asp-for="Input.Password" autocomplete="current-password" /><span asp-validation-for="Input.Password"></span></div>
     <label class="row" style="font-weight:500"><input asp-for="Input.RememberMe" /> Beni hatırla</label>
     <div class="row"><button class="btn">Giriş yap</button><a asp-page="Register">Hesap oluştur</a></div>
-</form>
+</form></div>
+    <div class="ortu kareli" style="--ortu:#a3182a;--ortu-koyu:#7f0f1f" aria-hidden="true"><img src="/gorsel/ornek/0.svg" alt="" /><img src="/gorsel/ornek/1.svg" alt="" /><img src="/gorsel/ornek/2.svg" alt="" /></div>
+</div>

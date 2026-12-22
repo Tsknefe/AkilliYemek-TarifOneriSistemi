@@ -1,3 +1,4 @@
+using AkilliYemekTarifOneriSistemi.Art;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 
@@ -74,7 +75,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Interfaces
     }
 
     public sealed record PlanMeal(
-        int ItemId, string Meal, int RecipeId, string Title, string? ImageUrl, int Minutes, double Portions, double? Calories);
+        int ItemId, string Meal, int RecipeId, string Title, DishVisual Visual, int Minutes, double Portions, double? Calories);
 
     public interface ISupportChatService
     {

@@ -56,7 +56,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         child: Image.asset('assets/images/logo.png', height: 72, semanticLabel: 'Porsiyon'),
                       ),
                       const SizedBox(height: 32),
-                      Text(_isNew ? 'Hesap oluştur' : 'Evde ne var?\nTepsini kuralım.', style: text.headlineLarge),
+                      Text(_isNew ? 'Hesap oluştur' : 'Evde ne varsa\nondan pişir.', style: text.headlineLarge),
                       const SizedBox(height: 24),
                       TextFormField(
                         controller: _email,

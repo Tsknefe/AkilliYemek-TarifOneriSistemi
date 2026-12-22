@@ -1,11 +1,11 @@
 @model (DateTime Date, double Calories, double Target)
 @{ var tr = new System.Globalization.CultureInfo("tr-TR"); var pct = Model.Target > 0 ? Model.Calories / Model.Target * 100 : 0; }
-<div class="day-head">
-    <h2>@TurkishText.Capitalize(Model.Date.ToString("dddd", tr))</h2>
-    <div class="muted">@Model.Date.ToString("d MMMM", tr)</div>
+<header>
+    <strong>@TurkishText.Capitalize(Model.Date.ToString("dddd", tr))</strong>
+    <span>@Model.Date.ToString("d MMMM", tr)</span>
     @if (Model.Calories > 0)
     {
-        <div class="num"><strong>@Model.Calories.ToString("N0", tr)</strong>@(Model.Target > 0 ? $" / {Model.Target.ToString("N0", tr)}" : "") kcal</div>
-        @if (Model.Target > 0) { <div class="bar @(pct > 112 ? "over" : "")"><i style="width:@Math.Min(100, pct).ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></i></div> }
+        <span class="num">@Model.Calories.ToString("N0", tr) kcal</span>
+        @if (Model.Target > 0) { <div class="bar @(pct > 112 ? "over" : "")" role="img" aria-label="Günlük hedefin yüzde @pct.ToString("0") kadarı"><i style="width:@Math.Min(100, pct).ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></i></div> }
     }
-</div>
+</header>
