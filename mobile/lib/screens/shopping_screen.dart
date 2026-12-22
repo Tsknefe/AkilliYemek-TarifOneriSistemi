@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models.dart';
 import '../theme.dart';
@@ -30,6 +31,13 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     ApiScope.of(context).tokens.write('alisveris-${widget.planId}', _done.isEmpty ? null : _done.join(','));
   }
 
+  Future<void> _compare(String url) async {
+    final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarayıcı açılamadı.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final api = ApiScope.of(context);
@@ -49,6 +57,18 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
               children: [
                 if (items.isEmpty) const Text('Planda henüz tarif yok.'),
+                if (items.isNotEmpty) ...[
+                  Text('${items.where((i) => _done.contains(i.ingredientId)).length} / ${items.length} alındı', style: text.titleMedium),
+                  const SizedBox(height: 8),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: items.where((i) => _done.contains(i.ingredientId)).length / items.length),
+                    duration: const Duration(milliseconds: 400),
+                    builder: (_, v, _) => ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: LinearProgressIndicator(value: v, minHeight: 9, color: Renk.tursu),
+                    ),
+                  ),
+                ],
                 for (final a in aisles.entries) ...[
                   Padding(
                     padding: const EdgeInsets.only(top: 18, bottom: 4),
@@ -67,7 +87,21 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                             ? const TextStyle(decoration: TextDecoration.lineThrough, color: Renk.soluk)
                             : null,
                       ),
-                      secondary: Text(i.amount, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      subtitle: i.bestPrice == null
+                          ? null
+                          : Text(i.bestPrice!, style: const TextStyle(color: Renk.tursu, fontWeight: FontWeight.w700)),
+                      secondary: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(i.amount, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                          if (i.compareUrl != null)
+                            IconButton(
+                              tooltip: '${i.name} fiyatını marketlerde karşılaştır',
+                              icon: const Icon(Icons.storefront_outlined),
+                              onPressed: () => _compare(i.compareUrl!),
+                            ),
+                        ],
+                      ),
                     ),
                     const Divider(),
                   ],

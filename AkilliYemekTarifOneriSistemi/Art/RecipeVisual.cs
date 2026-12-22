@@ -1,11 +1,17 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using AkilliYemekTarifOneriSistemi.Data.Seed;
 using AkilliYemekTarifOneriSistemi.Models;
 
 namespace AkilliYemekTarifOneriSistemi.Art
 {
     public sealed record DishVisual(int Id, string? Photo, string Drawing)
     {
+        public RecipePhoto? Credit => RecipePhotos.Of(Photo);
+        public string Image => Photo ?? Drawing;
+        public string Kind => Photo == null ? "tabak" : "foto";
+        public string? Focus => Credit is { } c ? $"object-position:{c.Focus}" : null;
+
         public string Style
         {
             get
@@ -37,7 +43,10 @@ namespace AkilliYemekTarifOneriSistemi.Art
         {
             if (string.IsNullOrWhiteSpace(url) || url.Contains("via.placeholder.com")) return null;
             if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return url;
-            return Sharp.GetOrAdd(url, IsSharp) ? url : null;
+            if (Sharp.TryGetValue(url, out var known)) return known ? url : null;
+            if (!IsSharp(url)) return null;   // eksik dosya sonradan inebilir, olumsuz sonuç saklanmaz
+            Sharp[url] = true;
+            return url;
         }
 
         private static bool IsSharp(string url)

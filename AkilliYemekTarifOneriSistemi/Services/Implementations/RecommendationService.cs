@@ -40,8 +40,13 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 }
             }
 
+            var all = await _recipes.GetAllAsync();
+            var names = all.SelectMany(r => r.RecipeIngredients).Where(ri => query.IngredientIds.Contains(ri.IngredientId))
+                .Select(ri => ri.Ingredient.CatalogHead()?.Name).OfType<string>().Distinct().ToList();
+
             var request = new ScoringRequest
             {
+                AvailableNames = names,
                 AvailableIngredientIds = query.IngredientIds.ToHashSet(),
                 MaxMinutes = query.MaxMinutes,
                 ServingCalories = calories,
@@ -49,7 +54,6 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 Taste = taste
             };
 
-            var all = await _recipes.GetAllAsync();
             var excluded = 0;
             var scored = new List<ScoredRecipe>();
             foreach (var recipe in all)

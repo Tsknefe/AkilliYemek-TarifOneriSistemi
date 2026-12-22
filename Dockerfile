@@ -8,7 +8,7 @@ RUN dotnet publish AkilliYemekTarifOneriSistemi/AkilliYemekTarifOneriSistemi.csp
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
-RUN mkdir -p /keys && chown -R $APP_UID /keys /app/wwwroot/uploads
+RUN mkdir -p /keys /app/wwwroot/images/tarif && chown -R $APP_UID /keys /app/wwwroot/uploads /app/wwwroot/images/tarif
 ENV ASPNETCORE_URLS=http://+:8080 HttpsRedirect=false DataProtection__KeysPath=/keys
 USER $APP_UID
 EXPOSE 8080

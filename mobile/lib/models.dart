@@ -214,12 +214,16 @@ class ShoppingItem {
     : ingredientId = j['ingredientId'] as int,
       name = j['name'] as String,
       aisle = j['aisle'] as String,
-      amount = j['amount'] as String;
+      amount = j['amount'] as String,
+      bestPrice = j['bestPrice'] as String?,
+      compareUrl = j['compareUrl'] as String?;
 
   final int ingredientId;
   final String name;
   final String aisle;
   final String amount;
+  final String? bestPrice;
+  final String? compareUrl;
 }
 
 class Option {

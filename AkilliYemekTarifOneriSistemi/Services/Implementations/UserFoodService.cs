@@ -76,6 +76,8 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             var ratings = await _context.RecipeRatings.Where(r => r.UserId == userId).ToDictionaryAsync(r => r.RecipeId, r => r.Score);
             var dislikes = await _context.UserDislikes.Where(d => d.UserId == userId).Select(d => d.IngredientId).ToListAsync();
 
+            var skips = await _context.MealSkips.Where(s => s.UserId == userId).ToDictionaryAsync(s => s.RecipeId, s => s.Count);
+
             var ids = favorites.Union(ratings.Keys).ToList();
             var recipes = await _context.Recipes.AsNoTracking()
                 .Include(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient)
@@ -86,6 +88,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             {
                 FavoriteRecipeIds = favorites.ToHashSet(),
                 Ratings = ratings,
+                Skips = skips,
                 DislikedIngredientIds = dislikes.ToHashSet(),
                 IngredientAffinity = UserTaste.BuildAffinity(recipes.Select(r =>
                     (r, (favorites.Contains(r.Id) ? 1.0 : 0) + (ratings.TryGetValue(r.Id, out var s) ? (s - 3) / 2.0 : 0))))

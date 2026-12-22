@@ -52,13 +52,8 @@ namespace AkilliYemekTarifOneriSistemi.Models
 
             EnglishName ??= head.English;
             Aisle = head.Aisle;
-            Kcal ??= head.Kcal;
-            Protein ??= head.Protein;
-            Fat ??= head.Fat;
-            Carbs ??= head.Carbs;
-            Fiber ??= head.Fiber;
-            Sugar ??= head.Sugar;
-            PieceGrams ??= head.PieceGrams;
+            (Kcal, Protein, Fat, Carbs, Fiber, Sugar) = (head.Kcal, head.Protein, head.Fat, head.Carbs, head.Fiber, head.Sugar);
+            PieceGrams = head.PieceGrams ?? PieceGrams;
         }
 
         public CatalogItem? CatalogHead() => IngredientCatalog.ClassifyCached(Name).Head;

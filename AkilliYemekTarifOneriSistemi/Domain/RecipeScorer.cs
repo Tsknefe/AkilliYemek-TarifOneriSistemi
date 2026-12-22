@@ -7,6 +7,8 @@ namespace AkilliYemekTarifOneriSistemi.Domain
     public sealed class ScoringRequest
     {
         public IReadOnlySet<int> AvailableIngredientIds { get; init; } = new HashSet<int>();
+        /// Eldeki malzemelerin katalog adları; benzer malzemeyle idare edilebilen tarifler için.
+        public IReadOnlyCollection<string> AvailableNames { get; init; } = Array.Empty<string>();
         public int? MaxMinutes { get; init; }
         public double? ServingCalories { get; init; }
         public MacroTarget? ServingMacros { get; init; }
@@ -21,7 +23,10 @@ namespace AkilliYemekTarifOneriSistemi.Domain
         public IReadOnlyDictionary<int, int> Ratings { get; init; } = new Dictionary<int, int>();
         public IReadOnlyDictionary<int, double> IngredientAffinity { get; init; } = new Dictionary<int, double>();
 
-        public bool HasSignal => FavoriteRecipeIds.Count > 0 || Ratings.Count > 0 || DislikedIngredientIds.Count > 0;
+        /// Plandan kaç kez çıkarıldığı.
+        public IReadOnlyDictionary<int, int> Skips { get; init; } = new Dictionary<int, int>();
+
+        public bool HasSignal => Skips.Count > 0 || FavoriteRecipeIds.Count > 0 || Ratings.Count > 0 || DislikedIngredientIds.Count > 0;
 
         public static Dictionary<int, double> BuildAffinity(IEnumerable<(Recipe Recipe, double Weight)> liked)
         {
@@ -51,11 +56,13 @@ namespace AkilliYemekTarifOneriSistemi.Domain
 
     public static class RecipeScorer
     {
-        private const double IngredientWeight = 0.40;
+        private const double IngredientWeight = 0.60;
         private const double CalorieWeight = 0.20;
         private const double MacroWeight = 0.15;
         private const double TasteWeight = 0.15;
         private const double TimeWeight = 0.10;
+
+        private static readonly System.Globalization.CultureInfo Turkish = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
 
         public static bool IsPantry(RecipeIngredient ri) => ri.Ingredient?.CatalogHead()?.IsPantry == true;
 
@@ -72,14 +79,27 @@ namespace AkilliYemekTarifOneriSistemi.Domain
                 if (needed.Count == 0) return null;
 
                 var have = needed.Count(ri => request.AvailableIngredientIds.Contains(ri.IngredientId));
-                if (have == 0) return null;
+                var stand = needed.Where(ri => !request.AvailableIngredientIds.Contains(ri.IngredientId))
+                    .Select(ri => (ri, With: request.AvailableNames.FirstOrDefault(n => FoodGroups.CanReplace(ri.Ingredient.CatalogHead()?.Name, n))))
+                    .Where(x => x.With != null).ToDictionary(x => x.ri.IngredientId, x => x.With!);
+                if (have == 0 && stand.Count == 0) return null;
 
-                missing.AddRange(needed.Where(ri => !request.AvailableIngredientIds.Contains(ri.IngredientId))
+                missing.AddRange(needed.Where(ri => !request.AvailableIngredientIds.Contains(ri.IngredientId) && !stand.ContainsKey(ri.IngredientId))
                     .Select(ri => ri.Ingredient.Name));
 
-                ingredientMatch = (double)have / needed.Count;
+                // Ana malzemenin eksiği, bir tutam yeşilliğin eksiğinden ağır basar.
+                double Weight(RecipeIngredient ri) => Math.Sqrt(Math.Max(5, ri.CalculatedGrams));
+                var covered = needed.Sum(ri => Weight(ri) * (request.AvailableIngredientIds.Contains(ri.IngredientId) ? 1 : stand.ContainsKey(ri.IngredientId) ? 0.6 : 0))
+                    / needed.Sum(Weight);
+                var used = Math.Min(1, (double)(have + stand.Count) / request.AvailableIngredientIds.Count);
+                ingredientMatch = 0.8 * covered + 0.2 * used;
                 parts.Add((ingredientMatch.Value, IngredientWeight));
-                reasons.Add(missing.Count == 0 ? "Tüm malzemeler elinde" : $"{needed.Count} malzemenin {have} tanesi elinde");
+                reasons.Add(have == needed.Count ? "Tüm malzemeler elinde" : $"{needed.Count} malzemenin {have} tanesi elinde");
+                if (stand.Count > 0)
+                {
+                    var (id, with) = stand.First();
+                    reasons.Add($"{needed.First(ri => ri.IngredientId == id).Ingredient.Name} yerine elindeki {with.ToLower(Turkish)} olur");
+                }
             }
 
             double? timeFit = null;
@@ -94,12 +114,19 @@ namespace AkilliYemekTarifOneriSistemi.Domain
 
             var serving = recipe.PerServing();
             double? calorieFit = null;
+            var portions = 1.0;
             if (request.ServingCalories is > 0)
             {
-                calorieFit = serving == null ? 0.35 : Closeness(serving.Calories, request.ServingCalories.Value, 0.35);
+                // Hafif yemekten bir buçuk ya da iki porsiyon yenebilir, ama tek porsiyonu tutan önde kalır.
+                var target = request.ServingCalories.Value;
+                (portions, calorieFit) = serving == null ? (1, 0.35)
+                    : new[] { (P: 1.0, K: 1.0), (P: 1.5, K: 0.92), (P: 2.0, K: 0.86) }
+                        .Select(x => (x.P, Fit: x.K * Closeness(serving.Calories * x.P, target, 0.35))).MaxBy(x => x.Fit);
                 if (serving is { IsReliable: false }) calorieFit *= 0.8;
                 parts.Add((calorieFit.Value, CalorieWeight));
-                if (serving != null && calorieFit >= 0.8) reasons.Add($"Porsiyonu {serving.Calories:0} kcal, hedefine yakın");
+                if (serving != null && calorieFit >= 0.8) reasons.Add(portions == 1
+                    ? $"Porsiyonu {serving.Calories:0} kcal, hedefine yakın"
+                    : $"{portions.ToString("0.#", Turkish)} porsiyonu {serving.Calories * portions:0} kcal, hedefine yakın");
             }
 
             double? macroFit = null;
@@ -107,7 +134,7 @@ namespace AkilliYemekTarifOneriSistemi.Domain
             {
                 macroFit = serving == null
                     ? 0.35
-                    : (Closeness(serving.Protein, m.Protein, 0.6) + Closeness(serving.Fat, m.Fat, 0.6) + Closeness(serving.Carbs, m.Carbs, 0.6)) / 3;
+                    : (Closeness(serving.Protein * portions, m.Protein, 0.6) + Closeness(serving.Fat * portions, m.Fat, 0.6) + Closeness(serving.Carbs * portions, m.Carbs, 0.6)) / 3;
                 parts.Add((macroFit.Value, MacroWeight));
                 if (serving != null && serving.Protein >= m.Protein * 0.9 && macroFit >= 0.6) reasons.Add($"Porsiyonda {serving.Protein:0} g protein");
             }
@@ -165,11 +192,13 @@ namespace AkilliYemekTarifOneriSistemi.Domain
                 reasons.Add("Favorilerinde");
             }
 
+            if (taste.Skips.TryGetValue(recipe.Id, out var skipped)) value -= Math.Min(0.45, 0.15 * skipped);
+
             var disliked = main.Where(ri => taste.DislikedIngredientIds.Contains(ri.IngredientId)).ToList();
             if (disliked.Count > 0)
             {
                 value -= 0.6;
-                reasons.Add($"Sevmediğin {disliked[0].Ingredient.Name.ToLower(new System.Globalization.CultureInfo("tr-TR"))} var");
+                reasons.Add($"Sevmediğin {disliked[0].Ingredient.Name.ToLower(Turkish)} var");
             }
             return Math.Clamp(value, 0, 1);
         }

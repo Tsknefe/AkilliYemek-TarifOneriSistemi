@@ -11,6 +11,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
 
         public async Task<IActionResult> Index() => View(await _recipes.GetAllAsync());
 
+        public IActionResult Sources() => View();
         public IActionResult Privacy() => View();
 
         [IgnoreAntiforgeryToken]

@@ -11,7 +11,7 @@
     var first = Model.Result?.Items.FirstOrDefault()?.Recipe;
 }
 <section class="bant">
-    @if (first != null) { <img class="susle" src="@RecipeVisual.Of(first).Drawing" alt="" /> }
+    @if (first != null) { <span class="susle"><partial name="_Dish" model="RecipeVisual.Of(first)" /></span> }
     <div class="wrap">
         <h1>Ne pişirsem?</h1>
         <form asp-action="Ask" method="post" class="stack" style="gap:.7rem">

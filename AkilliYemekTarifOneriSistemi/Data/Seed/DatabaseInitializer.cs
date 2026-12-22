@@ -14,7 +14,7 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
         {
             var db = services.GetRequiredService<ApplicationDbContext>();
 
-            if (db.Database.IsSqlite()) await db.Database.EnsureCreatedAsync();
+            if (db.Database.IsSqlite()) await CreateMissingTablesAsync(db);
             else if (config.GetValue("Database:AutoMigrate", false)) await db.Database.MigrateAsync();
 
             await SeedAdminAsync(services, config, logger);
@@ -24,6 +24,19 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
 
             if (db.Database.IsSqlite()) await DemoRecipes.UseDrawingsAsync(db);
             await BackfillAsync(db, logger);
+        }
+
+        /// SQLite denemelerinde migration çalışmaz: eski bir dosya açılırsa yalnızca yeni eklenen tablolar oluşturulur.
+        private static async Task CreateMissingTablesAsync(ApplicationDbContext db)
+        {
+            if (await db.Database.EnsureCreatedAsync()) return;
+            var existing = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type IN ('table','index')").ToListAsync();
+            foreach (var part in db.Database.GenerateCreateScript().Split(';'))
+            {
+                var sql = part.Trim();
+                var name = System.Text.RegularExpressions.Regex.Match(sql, "^CREATE (?:TABLE|INDEX|UNIQUE INDEX) \"([^\"]+)\"").Groups[1].Value;
+                if (name.Length > 0 && !existing.Contains(name)) await db.Database.ExecuteSqlRawAsync(sql);
+            }
         }
 
         private static async Task SeedAdminAsync(IServiceProvider services, IConfiguration config, ILogger logger)
@@ -56,21 +69,22 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
 
         public static async Task BackfillAsync(ApplicationDbContext db, ILogger logger)
         {
-            var ingredients = await db.Ingredients.Where(i => !i.IsReviewed).ToListAsync();
-            foreach (var i in ingredients) i.ApplyCatalog();
+            foreach (var i in await db.Ingredients.Where(i => !i.IsReviewed).ToListAsync()) i.ApplyCatalog();
+            var refreshed = db.ChangeTracker.Entries<Ingredient>().Any(e =>
+                e.Property(i => i.Kcal).IsModified || e.Property(i => i.PieceGrams).IsModified);
 
-            var rows = await db.RecipeIngredients.Include(ri => ri.Ingredient)
-                .Where(ri => ri.Amount == 0 || ri.CalculatedGrams <= 0).ToListAsync();
-            foreach (var ri in rows)
-                if (UnitConverter.TryParseQuantity(ri.Quantity, out var q))
-                    ri.SetAmount(q, ri.Unit ?? ri.Ingredient.DefaultUnit ?? "g", ri.Ingredient);
-
+            // Katalog değiştiyse bütün miktar ve besin değerleri yeniden hesaplanır, değişmediyse yalnızca eksikler.
             var recipes = await db.Recipes.Include(r => r.NutritionFacts)
                 .Include(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient)
-                .Where(r => r.RecipeIngredients.Any() && (r.NutritionFacts == null || r.NutritionFacts.Coverage == 0))
+                .Where(r => r.RecipeIngredients.Any() && (refreshed || r.NutritionFacts == null || r.NutritionFacts.Coverage == 0
+                    || r.RecipeIngredients.Any(ri => ri.Amount == 0 || ri.CalculatedGrams <= 0)))
                 .ToListAsync();
             foreach (var r in recipes)
             {
+                foreach (var ri in r.RecipeIngredients)
+                    if (UnitConverter.TryParseQuantity(ri.Quantity, out var q))
+                        ri.SetAmount(q, ri.Unit ?? ri.Ingredient.DefaultUnit ?? "g", ri.Ingredient);
+
                 var facts = new NutritionFacts();
                 NutritionService.Fill(facts, r.RecipeIngredients);
                 if (facts.Coverage < NutritionFacts.ReliableCoverage && r.NutritionFacts is { Calories: > 0 }) continue;

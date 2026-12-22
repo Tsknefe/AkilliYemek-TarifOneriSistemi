@@ -38,6 +38,9 @@ namespace AkilliYemekTarifOneriSistemi.Data
         public DbSet<SupportThread> SupportThreads => Set<SupportThread>();
         public DbSet<UserDislike> UserDislikes => Set<UserDislike>();
         public DbSet<RecipeRating> RecipeRatings => Set<RecipeRating>();
+        public DbSet<MarketPrice> MarketPrices => Set<MarketPrice>();
+        public DbSet<MealSkip> MealSkips => Set<MealSkip>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -140,6 +143,20 @@ namespace AkilliYemekTarifOneriSistemi.Data
             {
                 entity.HasKey(r => new { r.UserId, r.RecipeId });
                 entity.HasOne(r => r.Recipe).WithMany(r => r.Ratings).HasForeignKey(r => r.RecipeId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<MarketPrice>(entity =>
+            {
+                entity.HasIndex(p => new { p.UserId, p.IngredientId, p.Market }).IsUnique();
+                entity.HasIndex(p => new { p.IngredientId, p.SeenAt });
+                entity.Property(p => p.Price).HasPrecision(10, 2);
+                entity.HasOne(p => p.Ingredient).WithMany().HasForeignKey(p => p.IngredientId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<MealSkip>(entity =>
+            {
+                entity.HasKey(s => new { s.UserId, s.RecipeId });
+                entity.HasOne(s => s.Recipe).WithMany().HasForeignKey(s => s.RecipeId).OnDelete(DeleteBehavior.Cascade);
             });
 
             builder.Entity<SupportThread>()

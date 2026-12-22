@@ -18,14 +18,16 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
         private readonly IWeeklyPlanService _plans;
         private readonly IUserFoodService _food;
         private readonly IRecipeService _recipes;
+        private readonly IPriceService _prices;
 
         public WeeklyPlansController(
-            ApplicationDbContext context, IWeeklyPlanService plans, IUserFoodService food, IRecipeService recipes)
+            ApplicationDbContext context, IWeeklyPlanService plans, IUserFoodService food, IRecipeService recipes, IPriceService prices)
         {
             _context = context;
             _plans = plans;
             _food = food;
             _recipes = recipes;
+            _prices = prices;
         }
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -34,18 +36,18 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             .Include(p => p.Items).ThenInclude(i => i.Recipe).ThenInclude(r => r.RecipeIngredients)
             .Where(p => p.UserId == UserId).OrderByDescending(p => p.StartDate).ToListAsync());
 
-        public async Task<IActionResult> Preview(DateTime? start, int? seed, int? persons, bool snack = false, bool shuffle = false)
+        public async Task<IActionResult> Preview(DateTime? start, int? seed, int? persons, bool snack = false, bool shuffle = false, bool economy = false)
         {
-            var preview = await _plans.PreviewAsync(UserId, start ?? DateTime.Today, (seed ?? 1) + (shuffle ? 1 : 0), persons, snack);
+            var preview = await _plans.PreviewAsync(UserId, start ?? DateTime.Today, (seed ?? 1) + (shuffle ? 1 : 0), persons, snack, economy);
             ModelState.Clear();
             return View(preview);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Save(string start, int seed, int persons, bool snack)
+        public async Task<IActionResult> Save(string start, int seed, int persons, bool snack, bool economy)
         {
             if (!DateTime.TryParseExact(start, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var date)) return BadRequest();
-            var id = await _plans.SaveAsync(UserId, date, seed, persons, snack);
+            var id = await _plans.SaveAsync(UserId, date, seed, persons, snack, economy);
             if (id == null) return RedirectToAction(nameof(Preview));
             TempData["SuccessMessage"] = "Plan kaydedildi.";
             return RedirectToAction(nameof(Details), new { id });
@@ -108,7 +110,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
         [HttpPost]
         public async Task<IActionResult> RemoveMeal(int itemId, int planId)
         {
-            await _context.WeeklyPlanItems.Where(i => i.Id == itemId && i.WeeklyPlan.UserId == UserId).ExecuteDeleteAsync();
+            await _plans.RemoveMealAsync(UserId, itemId);
             return RedirectToAction(nameof(Details), new { id = planId });
         }
 
@@ -124,8 +126,37 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
         {
             var plan = await _plans.GetAsync(UserId, id);
             if (plan == null) return NotFound();
+            var items = ShoppingListBuilder.Build(plan);
             ViewBag.Plan = plan;
-            return View(ShoppingListBuilder.Build(plan));
+            ViewBag.Prices = await _prices.ForShoppingAsync(items);
+            return View(items);
+        }
+
+        public async Task<IActionResult> Prices(int ingredientId, int planId)
+        {
+            var ingredient = await _context.Ingredients.AsNoTracking().FirstOrDefaultAsync(i => i.Id == ingredientId);
+            if (ingredient == null) return NotFound();
+            ViewBag.PlanId = planId;
+            ViewBag.Ingredient = ingredient;
+            ViewBag.UserId = UserId;
+            return PartialView("_Prices", await _prices.HistoryAsync(ingredientId));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddPrice(int planId, int ingredientId, string? market, string? price, string? amount, string? unit)
+        {
+            UnitConverter.TryParseQuantity(price, out var lira);
+            UnitConverter.TryParseQuantity(amount, out var quantity);
+            var error = await _prices.AddAsync(UserId, ingredientId, market, (decimal)Math.Min(lira, 1_000_000), quantity, unit);
+            if (error != null) TempData["ErrorMessage"] = "Fiyat kaydedilmedi. " + error;
+            return RedirectToAction(nameof(ShoppingList), new { id = planId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RemovePrice(int id, int planId)
+        {
+            await _prices.RemoveAsync(UserId, id);
+            return RedirectToAction(nameof(ShoppingList), new { id = planId });
         }
 
         public async Task<IActionResult> ExportCSV(int id)

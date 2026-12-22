@@ -33,10 +33,11 @@
                 <div class="row"><a asp-controller="AdminRecipes" asp-action="Edit" asp-route-id="@r.Id">Tarifi düzenle</a><a asp-controller="AdminRecipeIngredients" asp-action="Index" asp-route-recipeId="@r.Id">Malzemeleri düzenle</a></div>
             }
         </div>
-        <partial name="_Dish" model="v" />
+        <figure class="yemek"><partial name="_Dish" model="v" /></figure>
     </div>
 </section>
 <div class="wrap stack-lg" style="padding-top:3.5rem">
+    @if (v.Credit is { } c) { <p class="hint kunye-foto">Fotoğraf temsilidir: <a href="@c.Page">@c.Author</a>, <a href="@c.LicenseUrl">@c.License</a>, kırpıldı.</p> }
     @if (!Model.Safety.IsAllowed) { <div class="note stop"><strong>Sana uygun görünmüyor.</strong> @Model.Safety.Reason.</div> }
     <section class="recipe-cols">
         <div class="stack" style="gap:1.25rem">
@@ -50,7 +51,7 @@
                 {
                     <li>
                         <span class="ad"><img src="/gorsel/malzeme/@(Sprites.Key(i.Ingredient.CatalogHead(), i.Ingredient.Aisle)).svg" alt="" />@i.Ingredient.Name</span>
-                        <button type="button" class="link" data-sub="@Url.Action("Substitutes", "Recommendations", new { recipeId = r.Id, ingredientId = i.IngredientId })" aria-label="@i.Ingredient.Name yerine ne kullanılır">Yerine?</button>
+                        <button type="button" class="link" data-pencere="@Url.Action("Substitutes", "Recommendations", new { recipeId = r.Id, ingredientId = i.IngredientId })" aria-label="@i.Ingredient.Name yerine ne kullanılır">Yerine?</button>
                         <span class="miktar num" data-miktar="@i.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-birim="@i.Unit">@i.Amount.ToString("0.##") @i.Unit</span>
                     </li>
                 }
@@ -66,26 +67,24 @@
             <h2 style="min-height:50px;display:flex;align-items:center">Hazırlanışı</h2>
             @if (r.Steps().Any()) { <ol class="steps">@foreach (var s in r.Steps()) { <li><label><input type="checkbox" /><span>@s</span></label></li> }</ol> }
             else { <p>Hazırlanış adımları henüz girilmemiş.</p> }
+            @if (n != null)
+            {
+                <section class="stack" style="gap:1.25rem;margin-top:2rem">
+                    <h2>Bir porsiyonda</h2>
+                    <div class="besin" data-gor>
+                        <partial name="_Ring" model="(n.Calories, n.Protein, n.Fat, n.Carbs)" />
+                        <div class="makro num">
+                            <div style="--renk:#a3182a"><b>@n.Protein.ToString("0.#") g</b>Protein</div><div style="--renk:#f4b63f"><b>@n.Fat.ToString("0.#") g</b>Yağ</div>
+                            <div style="--renk:#1f7a6f"><b>@n.Carbs.ToString("0.#") g</b>Karbonhidrat</div><div style="--renk:#d9c8c5"><b>@n.Fiber.ToString("0.#") g</b>Lif</div>
+                        </div>
+                    </div>
+                    <p class="hint">@(n.IsReliable ? "Malzemelerden hesaplanır; kabuk, kemik ve çekirdek ağırlıktan düşülür. Pişirme ve markaya göre biraz değişir." : "Bazı malzemelerin değeri bilinmediği için gerçek değerler farklı olabilir.")</p>
+                </section>
+            }
         </div>
     </section>
-    @if (n != null)
-    {
-        <section class="stack" style="gap:1.25rem">
-            <h2>Bir porsiyonda</h2>
-            <div class="besin">
-                <partial name="_Ring" model="(n.Calories, n.Protein, n.Fat, n.Carbs)" />
-                <div class="stack" style="gap:1.5rem">
-                    <div class="makro num">
-                        <div style="--renk:#a3182a"><b>@n.Protein.ToString("0.#") g</b>Protein</div><div style="--renk:#f4b63f"><b>@n.Fat.ToString("0.#") g</b>Yağ</div>
-                        <div style="--renk:#1f7a6f"><b>@n.Carbs.ToString("0.#") g</b>Karbonhidrat</div><div style="--renk:#d9c8c5"><b>@n.Fiber.ToString("0.#") g</b>Lif</div>
-                    </div>
-                    <p class="hint">@(n.IsReliable ? "Malzeme listesinden hesaplanan yaklaşık değerler." : "Bazı malzemelerin değeri bilinmediği için gerçek değerler farklı olabilir.")</p>
-                </div>
-            </div>
-        </section>
-    }
 </div>
-<dialog id="ikame" aria-label="Yerine kullanılabilecekler">
+<dialog id="pencere" aria-label="Yerine kullanılabilecekler">
     <div data-body></div>
     <form method="dialog" style="margin-top:1.5rem"><button class="btn koyu">Kapat</button></form>
 </dialog>

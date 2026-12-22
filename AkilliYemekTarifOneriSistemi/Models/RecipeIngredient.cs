@@ -16,6 +16,11 @@ namespace AkilliYemekTarifOneriSistemi.Models
         public Recipe Recipe { get; set; } = null!;
         public Ingredient Ingredient { get; set; } = null!;
 
+        /// Kabuk, kemik ve sap çıktıktan sonra tabağa giren ağırlık. Kaşık ve bardakla ölçülen malzeme zaten ayıklanmış sayılır.
+        public double EdibleGrams =>
+            CalculatedGrams * (Domain.TurkishText.Fold(Unit) is "g" or "gr" or "gram" or "kg" or "adet" or "tane" or "demet" or "dis"
+                ? Ingredient.CatalogHead()?.Edible ?? 1 : 1);
+
         public void SetAmount(double quantity, string unit, Ingredient ingredient)
         {
             Amount = Math.Round((decimal)quantity, 2);

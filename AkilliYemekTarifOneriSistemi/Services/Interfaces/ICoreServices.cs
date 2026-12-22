@@ -41,6 +41,30 @@ namespace AkilliYemekTarifOneriSistemi.Services.Interfaces
         Task<bool> RateAsync(string userId, int recipeId, int score);
     }
 
+    public interface IHalPriceClient
+    {
+        Task<HalBulletin> GetAsync();
+    }
+
+    /// Toptancı halinde kilogram fiyatı, katalog adına göre.
+    public sealed record HalBulletin(DateTime? Date, IReadOnlyDictionary<string, double> PerKg)
+    {
+        public static readonly HalBulletin Empty = new(null, new Dictionary<string, double>());
+    }
+
+    public interface IPriceService
+    {
+        Task<List<Offer>> GetOffersAsync(IReadOnlyCollection<int> ingredientIds);
+        Task<ShoppingPrices> ForShoppingAsync(IReadOnlyCollection<ShoppingListItem> items);
+        Task<string?> AddAsync(string userId, int ingredientId, string? market, decimal price, double amount, string? unit);
+        Task RemoveAsync(string userId, int id);
+        Task<List<MarketPrice>> HistoryAsync(int ingredientId);
+        Task<Dictionary<int, double>> PerKgAsync(IReadOnlyCollection<Ingredient> ingredients);
+    }
+
+    public sealed record ShoppingPrices(
+        ILookup<int, Offer> Offers, HalBulletin Hal, Basket? Single, Basket? Pair, decimal PairSaving, int Needed);
+
     public sealed class RecommendationQuery
     {
         public List<int> IngredientIds { get; set; } = new();
@@ -61,13 +85,15 @@ namespace AkilliYemekTarifOneriSistemi.Services.Interfaces
 
     public interface IWeeklyPlanService
     {
-        Task<PlanPreview?> PreviewAsync(string userId, DateTime start, int seed, int? persons = null, bool withSnack = false);
-        Task<int?> SaveAsync(string userId, DateTime start, int seed, int? persons = null, bool withSnack = false);
+        Task<PlanPreview?> PreviewAsync(string userId, DateTime start, int seed, int? persons = null, bool withSnack = false, bool economy = false);
+        Task<int?> SaveAsync(string userId, DateTime start, int seed, int? persons = null, bool withSnack = false, bool economy = false);
         Task<WeeklyPlan?> GetAsync(string userId, int planId);
         Task<bool> SwapMealAsync(string userId, int itemId);
+        Task RemoveMealAsync(string userId, int itemId);
     }
 
-    public sealed record PlanPreview(DateTime Start, int Seed, int Persons, bool WithSnack, HealthSummary Health, List<PlanDay> Days);
+    public sealed record PlanPreview(DateTime Start, int Seed, int Persons, bool WithSnack, bool Economy, HealthSummary Health, List<PlanDay> Days,
+        PlanBalance Balance, double PriceCoverage);
 
     public sealed record PlanDay(DateTime Date, List<PlanMeal> Meals)
     {

@@ -29,7 +29,7 @@
         <div class="masa" aria-hidden="true">
             @if (side.Count == 2)
             {
-                <img class="yan a" src="@RecipeVisual.Of(side[0]).Drawing" alt="" /><img class="yan b" src="@RecipeVisual.Of(side[1]).Drawing" alt="" />
+                <span class="yan a"><partial name="_Dish" model="RecipeVisual.Of(side[0])" /></span><span class="yan b"><partial name="_Dish" model="RecipeVisual.Of(side[1])" /></span>
             }
             <div class="ana">
                 <svg viewBox="0 0 400 400"><circle cx="209" cy="219" r="186" fill="#1d0f08" opacity=".25" /><circle cx="200" cy="200" r="186" fill="#e9e4da" /><circle cx="200" cy="199" r="183" fill="#fffdf8" />
@@ -49,7 +49,7 @@
                 var r = Pick(Meals.Tag(meal));
                 <a class="ortu ogun" style="@cloth" asp-controller="Recipes" asp-action="Index" asp-route-meal="@Meals.Tag(meal)">
                     <strong>@meal</strong><span>@Model.Count(x => x.HasMealTag(Meals.Tag(meal))) tarif</span>
-                    @if (r != null) { <img class="tabak" src="@RecipeVisual.Of(r).Drawing" alt="" /> }
+                    @if (r != null) { <partial name="_Dish" model="RecipeVisual.Of(r)" /> }
                 </a>
             }
         </div>
@@ -67,7 +67,7 @@
                 @if (User.Identity?.IsAuthenticated == true) { <a class="btn" asp-controller="WeeklyPlans" asp-action="Preview">Plan oluştur</a> }
                 else { <a class="btn" asp-area="Identity" asp-page="/Account/Register">Hesap oluştur</a> }
             </div>
-            <div class="serit" aria-hidden="true">@for (var i = 0; i < 7; i++) { <div><img src="@RecipeVisual.Of(week[i]).Drawing" alt="" loading="lazy" />@days[i]</div> }</div>
+            <div class="serit" aria-hidden="true">@for (var i = 0; i < 7; i++) { <div><partial name="_Dish" model="RecipeVisual.Of(week[i])" />@days[i]</div> }</div>
         </section>
     }
 </div>

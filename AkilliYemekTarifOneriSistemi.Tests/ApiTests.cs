@@ -20,6 +20,8 @@ public sealed class AppFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_db};Pooling=False");
         builder.UseSetting("HttpsRedirect", "false");
         builder.UseSetting("Gemini:ApiKey", "");
+        builder.UseSetting("Photos:Download", "false");
+        builder.UseSetting("Prices:HalBaseUrl", "http://127.0.0.1:9/");
     }
 
     protected override void Dispose(bool disposing)
@@ -166,5 +168,33 @@ public class ApiTests : IClassFixture<AppFactory>
         Assert.True(db.Recipes.Count() >= 24);
         Assert.Empty(db.Ingredients.Where(i => !i.IsClassified).Select(i => i.Name).ToList());
         Assert.Empty(db.RecipeIngredients.Where(r => r.CalculatedGrams <= 0).Select(r => r.Ingredient.Name + " " + r.Unit).ToList());
+    }
+
+    [Fact]
+    public async Task Alisveris_listesi_en_ucuz_fiyati_ve_karsilastirma_baglantisini_verir()
+    {
+        var http = await _app.SignInAsync("fiyat@test.com");
+        var plan = (await (await http.PostAsJsonAsync("/api/v1/plans", new { persons = 1 })).Content.ReadFromJsonAsync<JsonNode>())!;
+        var url = $"/api/v1/plans/{plan["id"]}/shopping";
+        var item = (await Get(http, url)).AsArray().First(i => i!["aisle"]!.GetValue<string>() == "Sebze")!;
+        var id = item["ingredientId"]!.GetValue<int>();
+        Assert.Null(item["bestPrice"]);
+        Assert.StartsWith("https://marketfiyati.org.tr/ara?q=", item["compareUrl"]!.GetValue<string>());
+
+        using var scope = _app.Services.CreateScope();
+        var prices = scope.ServiceProvider.GetRequiredService<AkilliYemekTarifOneriSistemi.Services.Interfaces.IPriceService>();
+        Assert.Null(await prices.AddAsync("biri", id, "BİM", 40, 0, "tarti"));
+        Assert.Null(await prices.AddAsync("oteki", id, "ŞOK", 50, 0, "tarti"));
+        Assert.NotNull(await prices.AddAsync("biri", id, "Olmayan market", 40, 0, "tarti"));
+        Assert.NotNull(await prices.AddAsync("biri", id, "Migros", 4000, 0, "tarti"));
+        Assert.NotNull(await prices.AddAsync("biri", id, "Migros", 40, 0, "g"));
+
+        // Başkasının fiyatı silinemez.
+        var row = (await prices.HistoryAsync(id)).Single(p => p.UserId == "biri");
+        await prices.RemoveAsync("oteki", row.Id);
+        Assert.Equal(2, (await prices.HistoryAsync(id)).Count);
+
+        item = (await Get(http, url)).AsArray().First(i => i!["ingredientId"]!.GetValue<int>() == id)!;
+        Assert.StartsWith("En ucuz BİM", item["bestPrice"]!.GetValue<string>());
     }
 }

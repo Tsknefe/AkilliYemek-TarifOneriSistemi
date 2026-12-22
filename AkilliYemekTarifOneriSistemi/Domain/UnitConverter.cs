@@ -44,6 +44,13 @@ namespace AkilliYemekTarifOneriSistemi.Domain
 
         public static (decimal Amount, string Unit) ForShopping(double grams, CatalogItem? item)
         {
+            decimal Up(double each) => (decimal)Math.Max(1, Math.Ceiling(grams / each - 0.05));
+            switch (item?.Name)
+            {
+                case "Limon suyu": return (Up(45), "limon");
+                case "Sarımsak": return (Up(4), "diş");
+                case "Maydanoz" or "Dereotu" or "Taze nane" or "Roka": return (Up(60), "demet");
+            }
             if (item?.PieceGrams is >= 15 and <= 1500 && item.Aisle is "Sebze" or "Meyve" || item?.Name == "Yumurta")
                 return ((decimal)Math.Ceiling(grams / item!.PieceGrams!.Value - 0.05), "adet");
             if (item is { Aisle: "Süt" or "Temel" } && item.Name is "Süt" or "Ayran" or "Krema" or "Zeytinyağı" or "Ayçiçek yağı")

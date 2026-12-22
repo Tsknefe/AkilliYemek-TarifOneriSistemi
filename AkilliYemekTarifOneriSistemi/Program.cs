@@ -84,6 +84,22 @@ builder.Services.AddHttpClient<IFoodDataClient, OpenFoodFactsClient>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/2.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
 });
 
+builder.Services.AddHttpClient<IHalPriceClient, HalPriceClient>(http =>
+{
+    http.BaseAddress = new Uri(config["Prices:HalBaseUrl"] ?? "https://openapi.izmir.bel.tr/");
+    http.Timeout = TimeSpan.FromSeconds(4);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
+});
+builder.Services.AddScoped<IPriceService, PriceService>();
+
+builder.Services.AddHttpClient("commons", http =>
+{
+    http.BaseAddress = new Uri(config["Photos:BaseUrl"] ?? "https://thumb.wikimedia.org/");
+    http.Timeout = TimeSpan.FromSeconds(30);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
+});
+if (config.GetValue("Photos:Download", true)) builder.Services.AddHostedService<PhotoDownloader>();
+
 builder.Services.AddScoped<INutritionService, NutritionService>();
 builder.Services.AddScoped<IIngredientService, IngredientService>();
 builder.Services.AddScoped<IRecipeService, RecipeService>();
@@ -134,6 +150,7 @@ app.Use(async (context, next) =>
 
 var types = new FileExtensionContentTypeProvider();
 types.Mappings[".avif"] = "image/avif";
+types.Mappings[".svg"] = "image/svg+xml";
 types.Mappings[".jfif"] = "image/jpeg";
 app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = types });
 

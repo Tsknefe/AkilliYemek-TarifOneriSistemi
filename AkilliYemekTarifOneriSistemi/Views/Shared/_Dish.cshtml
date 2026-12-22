@@ -1,3 +1,2 @@
 @model DishVisual
-@if (Model.Photo != null) { <img class="foto" src="@Model.Photo" alt="" loading="lazy" /> }
-else { <img class="tabak" src="@Model.Drawing" alt="" loading="lazy" width="400" height="400" /> }
+<img class="@Model.Kind" src="@Model.Image" style="@Model.Focus" alt="" loading="lazy" width="400" height="400" />

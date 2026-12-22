@@ -6,8 +6,9 @@ Evdeki malzemelere, beslenme hedefine ve alerjilere göre tarif öneren, haftal�
 
 - **Tarif önerisi:** Eldeki malzeme, süre, porsiyon kalorisi, makrolar ve kullanıcının beğenilerine göre puanlar, puanın nedenini ve eksik malzemeleri gösterir.
 - **Alerji ve beslenme kontrolü:** 12 alerjen grubu; vejetaryen, vegan, pesketaryen, glutensiz ve ketojenik beslenme. İçeriği doğrulanamayan tarifi önermez.
-- **Haftalık plan:** 7 günü birlikte optimize eder. Günlük kaloriyi hedefe yaklaştırır, tekrarı azaltır, porsiyonu ayarlar.
+- **Haftalık plan:** 7 günü birlikte optimize eder. Günlük kaloriyi hedefe yaklaştırır, tekrarı azaltır, porsiyonu ayarlar. Haftada 2 balık, 3 kurubaklagil ve günde 25 g lif hedefler. İstenirse ucuz tarifleri öne alır.
 - **Alışveriş listesi:** Malzemeleri kişi sayısına göre toplar, reyona göre sıralar. CSV ve PDF çıktısı verir.
+- **Fiyat karşılaştırma:** Kullanıcıların girdiği market fiyatlarından en ucuz marketi ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
 - **Gemini asistanı (isteğe bağlı):** "Domates ve yumurta var, 20 dakikam var" cümlesini aramaya çevirir, malzeme yerine ne kullanılacağını önerir. Her öneri kural motorundan geçer. Anahtar yoksa yerel ayrıştırıcı ve hazır ikame listesi çalışır.
 - **Yönetim paneli:** Tarif, malzeme, alerjen onayı ve destek mesajları.
 - **Mobil uygulama:** Aynı API'yi kullanan Flutter uygulaması (`mobile/`).
@@ -78,14 +79,21 @@ mobile/                               Flutter uygulaması
 
 1. Alerjisi veya beslenme biçimi nedeniyle uygun olmayan ve doğrulanamayan tarifler elenir.
 2. Malzeme seçildiyse en az biri eşleşmeyen tarifler elenir. Tuz, yağ ve baharat eksik sayılmaz.
-3. Kalan ölçütlerin ağırlıklı ortalaması alınır: malzeme 0,40, kalori 0,20, makro 0,15, beğeni 0,15, süre 0,10. Kullanılmayan ölçütün ağırlığı diğerlerine dağılır.
+3. Kalan ölçütlerin ağırlıklı ortalaması alınır: malzeme 0,60, kalori 0,20, makro 0,15, beğeni 0,15, süre 0,10. Kullanılmayan ölçütün ağırlığı diğerlerine dağılır. Ana malzemenin eksiği küçük malzemenin eksiğinden ağırdır; kapya yerine yeşil biber gibi yakın malzeme kısmen sayılır.
 4. Birbirine çok benzeyen tarifler listede seyreltilir.
 
-Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kalori sapması, tekrar ve porsiyon değişikliği cezalandırılır.
+Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kalori sapması, tekrar, porsiyon değişikliği, eksik balık ve baklagil, düşük lif ve tek öğünde kullanılan malzeme cezalandırılır. Plandan değiştirilen veya çıkarılan tarif sonraki planlarda geriler.
+
+## Dış kaynaklar
+
+- **Fotoğraflar:** İlk açılışta 25 örnek tarifin fotoğrafı Wikimedia Commons'tan `wwwroot/images/tarif` klasörüne iner. Yazar ve lisans bilgisi `RecipePhotos.cs` dosyasında ve sitedeki Kaynaklar sayfasındadır. `Photos:Download=false` indirmeyi kapatır.
+- **Hal fiyatları:** İzmir Büyükşehir Belediyesi açık veri servisi, CC BY 4.0.
+- **Market fiyatları:** TÜBİTAK'ın Market Fiyatı sitesine yalnızca bağlantı verilir. Kullanım koşulları verinin izinsiz kopyalanmasını yasaklar.
+- **Besin değerleri:** USDA SR28. Kemik, kabuk ve çekirdek payı aynı veritabanındaki "refuse" alanından düşülür.
 
 ## Sınırlar
 
-- Malzeme kataloğundaki besin değerleri yaklaşıktır. Yayına çıkmadan önce TürKomp veya USDA ile karşılaştırılmalıdır.
+- Besin değerleri yaklaşıktır. Sucuk, kaşar, yufka gibi USDA'da karşılığı olmayan yerel ürünlerin değeri tahminidir. Pişirme kaybı ve marka farkı hesaba katılmaz.
 - Alerjen bilgisi malzeme adına dayanır. Paketli ürünlerde etiketi kontrol etmek gerekir.
 - Uygulama tıbbi tavsiye vermez.
 

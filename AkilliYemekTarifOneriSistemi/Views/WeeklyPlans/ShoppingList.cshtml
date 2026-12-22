@@ -1,5 +1,15 @@
 @model List<ShoppingListItem>
-@{ ViewData["Title"] = "Alışveriş listesi"; var plan = (WeeklyPlan)ViewBag.Plan; var tr = new System.Globalization.CultureInfo("tr-TR"); }
+@{
+    ViewData["Title"] = "Alışveriş listesi";
+    var plan = (WeeklyPlan)ViewBag.Plan;
+    var prices = (ShoppingPrices)ViewBag.Prices;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    string Lira(decimal v) => v.ToString(v < 100 ? "N2" : "N0", tr) + " ₺";
+    var known = prices.Offers.Count;
+    string HalText(CatalogItem item, double perKg, string unit) => unit == "demet" ? $"Halde demeti {(perKg * 0.06).ToString("N0", tr)} ₺"
+        : item.Name is "Marul" or "Avokado" ? $"Halde tanesi {(perKg * item.PieceGrams!.Value / 1000).ToString("N0", tr)} ₺"
+        : $"Halde {perKg.ToString("N0", tr)} ₺/kg";
+}
 <div class="stack" style="gap:1.75rem">
     <div class="row between">
         <div class="stack" style="gap:.3rem">
@@ -12,7 +22,24 @@
             <a asp-action="Details" asp-route-id="@plan.Id">Plana dön</a>
         </div>
     </div>
-    @if (Model.Count == 0) { <p>Plana henüz tarif eklenmemiş. Tarif ekledikçe malzemeler burada toplanır.</p> }
+    @if (Model.Count == 0) { <p>Plana henüz tarif eklenmemiş. Tarif ekledikçe malzemeler burada toplanır.</p> return; }
+    <section class="hesap" aria-label="En hesaplı alışveriş">
+        @if (prices.Single is { } one)
+        {
+            <div class="sepet"><span>Tek markette</span><strong>@one.Markets[0]</strong><b class="num">@Lira(one.Total)</b><span class="num">@one.Lines.Count malzeme burada</span></div>
+            @if (prices.Pair is { } two)
+            {
+                <div class="sepet iki"><span>İki markete bölersen</span><strong>@string.Join(" ve ", two.Markets)</strong><b class="num">@Lira(two.Total)</b>
+                    <span class="num">@(two.Lines.Count > one.Lines.Count ? $"{two.Lines.Count} malzemenin fiyatı var" : prices.PairSaving > 0 ? $"{Lira(prices.PairSaving)} daha az ödersin" : "Aynı tutar")</span></div>
+            }
+            <p class="num">Hesap, fiyatı bilinen <strong>@known / @prices.Needed</strong> malzemeyi kapsıyor. Fiyat ekledikçe netleşir.</p>
+        }
+        else
+        {
+            <div><h2>En ucuz market hangisi?</h2><p>Bir malzemenin yanındaki <strong>Fiyat</strong> düğmesine bas, marketleri karşılaştır ve gördüğün fiyatı ekle. Porsiyon en ucuz marketi ve iki markete bölünce ne kazanacağını hesaplar.</p></div>
+        }
+    </section>
+    <div class="ilerleme noprint" data-ilerleme role="status"><span class="num"></span><div class="bar"><i style="width:0"></i></div></div>
     <div class="shop" data-shop="@plan.Id">
         @foreach (var g in Model.GroupBy(i => i.Aisle))
         {
@@ -20,9 +47,20 @@
                 <h2 style="margin-bottom:.4rem">@g.Key</h2>
                 @foreach (var i in g)
                 {
-                    <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><img src="/gorsel/malzeme/@(Sprites.Key(IngredientCatalog.ClassifyCached(i.IngredientName).Head, i.Aisle)).svg" alt="" /><span>@i.IngredientName</span><strong class="num">@i.DisplayText</strong></label>
+                    var head = IngredientCatalog.ClassifyCached(i.IngredientName).Head;
+                    var best = prices.Offers[i.IngredientId].Select(o => (o.Market, o.CostOf(i.TotalGrams).Cost)).OrderBy(o => o.Cost).FirstOrDefault();
+                    <div class="satir">
+                        <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><img src="/gorsel/malzeme/@(Sprites.Key(head, i.Aisle)).svg" alt="" />
+                            <span class="ad"><span>@i.IngredientName</span>
+                                @if (best.Market != null) { <small class="ucuz num">En ucuz @best.Market, @Lira(best.Cost)</small> }
+                                else if (head != null && prices.Hal.PerKg.TryGetValue(head.Name, out var hal)) { <small class="num">@HalText(head, hal, i.DisplayUnit)</small> }</span>
+                            <strong class="num">@i.DisplayText</strong></label>
+                        <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Prices", new { ingredientId = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button>
+                    </div>
                 }
             </section>
         }
     </div>
+    @if (prices.Hal.Date is { } day) { <p class="hint">Hal fiyatları @day.ToString("d MMMM", tr) tarihli toptan fiyatlardır, market rafında daha yüksektir. Kaynak: İzmir Büyükşehir Belediyesi Açık Veri Portalı, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>.</p> }
 </div>
+<dialog id="pencere" aria-label="Malzeme fiyatı"><div data-body></div><form method="dialog" style="margin-top:1rem"><button class="link">Kapat</button></form></dialog>

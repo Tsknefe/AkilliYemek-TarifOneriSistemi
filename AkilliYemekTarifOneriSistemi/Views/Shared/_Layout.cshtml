@@ -12,7 +12,9 @@
     <title>@ViewData["Title"] | Porsiyon</title>
     <meta name="description" content="Evdeki malzemelere, beslenme hedefine ve alerjilerine göre tarif önerisi ve haftalık yemek planı." />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="icon" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" asp-append-version="true" />
+    <link rel="icon" href="~/favicon.ico" sizes="32x32" asp-append-version="true" />
+    <script src="~/js/gecis.js" asp-append-version="true"></script>
 </head>
 <body>
     <partial name="_Icons" />
@@ -64,7 +66,7 @@
     <footer class="foot">
         <div class="wrap">
             <img src="~/images/logo-white.png" alt="Porsiyon" width="90" height="46" />
-            <span>Besin değerleri yaklaşıktır. Alerjin varsa paket etiketini de kontrol et. <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a></span>
+            <span>Besin değerleri yaklaşıktır. Alerjin varsa paket etiketini de kontrol et. <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a> <a asp-area="" asp-controller="Home" asp-action="Sources">Kaynaklar</a></span>
         </div>
     </footer>
     <script src="~/js/site.js" asp-append-version="true"></script>

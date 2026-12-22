@@ -122,4 +122,44 @@ public class PlanningTests
         Assert.Equal(s.Maintenance, s.Target);
         Assert.NotNull(s.Note);
     }
+
+    [Fact]
+    public void Plan_balik_ve_baklagil_hedefini_tutturur_ucuz_secenek_ucuzlatir()
+    {
+        var groups = new[] { ProteinGroup.RedMeat, ProteinGroup.Poultry, ProteinGroup.Fish, ProteinGroup.Legume, ProteinGroup.Egg, ProteinGroup.Other };
+        var candidates = Meals.Main.ToDictionary(m => m, m => (IReadOnlyList<PlanCandidate>)Enumerable.Range(0, 18).Select(i =>
+        {
+            var n = Dish($"{m}/{i}", 500 + i * 10, Meals.Tag(m), "Pirinç");
+            var s = n.PerServing()!;
+            var g = groups[i % 6];
+            return new PlanCandidate(n, 0.7 + (g == ProteinGroup.RedMeat ? 0.2 : 0), s.Calories, s.Protein, s.Fat, s.Carbs, new[] { i }, 9, g, 20 + i % 6 * 5 + (g == ProteinGroup.RedMeat ? 90 : 0));
+        }).ToList());
+        PlannerInput Input(bool economy) => new()
+        {
+            DailyCalories = 2000, DailyMacros = new MacroTarget(100, 71, 240), Candidates = candidates, Seed = 7, Economy = economy
+        };
+
+        var normal = WeeklyPlanner.Build(Input(false));
+        var cheap = WeeklyPlanner.Build(Input(true));
+        Assert.True(WeeklyPlanner.Balance(normal).Fish >= PlanBalance.FishTarget);
+        Assert.True(WeeklyPlanner.Balance(normal).Legume >= PlanBalance.LegumeTarget);
+        double Cost(List<PlannedMeal> p) => p.Sum(m => m.Candidate.Cost!.Value * m.Portions);
+        Assert.True(Cost(cheap) < Cost(normal) * 0.8, $"{Cost(cheap)} / {Cost(normal)}");
+    }
+
+    [Fact]
+    public void Benzer_malzeme_eksigi_kapatir_ve_atlanan_tarif_geriler()
+    {
+        var dish = Dish("Biberli", 600, "lunch", "Kapya biber", "Pirinç");
+        var request = new ScoringRequest { AvailableIngredientIds = new HashSet<int> { IdOf("Biber"), IdOf("Pirinç") }, AvailableNames = new[] { "Biber", "Pirinç" } };
+        var s = RecipeScorer.Score(dish, request)!;
+        Assert.Empty(s.Missing);
+        Assert.Contains(s.Reasons, r => r == "Kapya biber yerine elindeki biber olur");
+        Assert.True(s.IngredientMatch < 1);
+
+        UserTaste Taste(int skips) => new() { Skips = new Dictionary<int, int> { [dish.Id] = skips, [-1] = 1 } };
+        var before = RecipeScorer.Score(dish, new ScoringRequest { ServingCalories = 600, Taste = Taste(0) })!;
+        var after = RecipeScorer.Score(dish, new ScoringRequest { ServingCalories = 600, Taste = Taste(2) })!;
+        Assert.True(after.Score < before.Score);
+    }
 }

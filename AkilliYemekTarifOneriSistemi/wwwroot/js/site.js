@@ -66,6 +66,41 @@
     }));
   }
 
+  // Adımda süre geçiyorsa yanına sayaç koyar.
+  $$(".steps li").forEach(li => {
+    const m = $("span", li).textContent.match(/(\d+)(?:\s*-\s*(\d+))?\s*(dakika|dk|saat)/i);
+    if (!m) return;
+    const total = +(m[2] ?? m[1]) * (/saat/i.test(m[3]) ? 3600 : 60);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sayac num";
+    let end = 0, timer = 0;
+    const face = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const reset = () => { clearInterval(timer); end = 0; b.classList.remove("calisiyor", "bitti"); b.style.setProperty("--oran", 0); b.textContent = `${total / 60} dk başlat`; };
+    const tick = () => {
+      const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+      b.textContent = left ? face(left) : "Süre doldu";
+      b.style.setProperty("--oran", 1 - left / total);
+      if (left) return;
+      clearInterval(timer);
+      b.classList.replace("calisiyor", "bitti");
+      navigator.vibrate?.([300, 150, 300]);
+      try {
+        const audio = new AudioContext();
+        [0, .35, .7].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.2, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + t + .3); o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .3); });
+      } catch { }
+    };
+    b.addEventListener("click", () => {
+      if (end) return reset();
+      end = Date.now() + total * 1000; b.classList.add("calisiyor"); tick(); timer = setInterval(tick, 250);
+    });
+    reset();
+    li.append(b);
+  });
+
+  // Görünür olunca dolan halka ve çubuklar.
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("goruldu"); seen.unobserve(e.target); } }), { threshold: .35 });
+  $$("[data-gor], .gun header .bar").forEach(el => seen.observe(el));
+
   const board = $("[data-pano]");
   if (board) {
     try { board.scrollLeft = +sessionStorage.getItem("pano") || 0; scrollTo(0, +sessionStorage.getItem("pano-y") || 0); sessionStorage.removeItem("pano-y"); } catch { }
@@ -92,32 +127,48 @@
     if (!confirm(f.dataset.confirm)) e.preventDefault();
   }));
 
-  const dialog = $("#ikame");
-  $$("[data-sub]").forEach(b => b.addEventListener("click", async () => {
+  const dialog = $("#pencere");
+  $$("[data-pencere]").forEach(b => b.addEventListener("click", async () => {
     const body = $("[data-body]", dialog);
-    body.innerHTML = "<p>Seçenekler aranıyor…</p>";
+    body.innerHTML = "<p>Yükleniyor…</p>";
     dialog.showModal();
     try {
-      const res = await fetch(b.dataset.sub);
+      const res = await fetch(b.dataset.pencere);
       body.innerHTML = res.ok ? await res.text()
         : res.status === 429 ? "<p>Çok sık istek yapıldı. Bir dakika sonra tekrar dene.</p>"
-        : "<p>Seçenekler alınamadı. Tekrar dene.</p>";
+        : "<p>Bilgi alınamadı. Tekrar dene.</p>";
     } catch {
       body.innerHTML = "<p>Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.</p>";
     }
   }));
+
+  dialog?.addEventListener("change", e => {
+    if (!e.target.matches("[data-birim-sec]")) return;
+    const box = $("[data-miktar-kutu]", dialog);
+    box.hidden = e.target.value === "tarti";
+    $("input", box).value = ({ g: 500, ml: 1000 })[e.target.value] ?? 1;
+  });
+  dialog?.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 
   const shop = $("[data-shop]");
   if (shop) {
     const key = "alisveris-" + shop.dataset.shop;
     let done = [];
     try { done = JSON.parse(localStorage.getItem(key)) || []; } catch { }
-    $$("input", shop).forEach(i => {
+    const all = $$("input", shop), bar = $("[data-ilerleme]");
+    const progress = () => {
+      const n = all.filter(i => i.checked).length;
+      $("span", bar).textContent = n === all.length ? "Liste tamam" : `${n} / ${all.length} alındı`;
+      $("i", bar).style.width = n / all.length * 100 + "%";
+    };
+    all.forEach(i => {
       i.checked = done.includes(i.value);
       i.addEventListener("change", () => {
         try { localStorage.setItem(key, JSON.stringify($$("input:checked", shop).map(x => x.value))); } catch { }
+        progress();
       });
     });
+    progress();
   }
 
   const chat = $("[data-chat]");

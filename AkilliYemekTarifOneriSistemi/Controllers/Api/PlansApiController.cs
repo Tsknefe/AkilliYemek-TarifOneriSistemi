@@ -1,4 +1,6 @@
+using System.Globalization;
 using AkilliYemekTarifOneriSistemi.Data;
+using AkilliYemekTarifOneriSistemi.Models;
 using AkilliYemekTarifOneriSistemi.Services.Implementations;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +13,13 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
     {
         private readonly ApplicationDbContext _context;
         private readonly IWeeklyPlanService _plans;
+        private readonly IPriceService _prices;
 
-        public PlansApiController(ApplicationDbContext context, IWeeklyPlanService plans)
+        public PlansApiController(ApplicationDbContext context, IWeeklyPlanService plans, IPriceService prices)
         {
             _context = context;
             _plans = plans;
+            _prices = prices;
         }
 
         [HttpGet]
@@ -52,8 +56,12 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         {
             var plan = await _plans.GetAsync(UserId, id);
             if (plan == null) return NotFound();
-            return ShoppingListBuilder.Build(plan)
-                .Select(i => new ShoppingItemDto(i.IngredientId, i.IngredientName, i.Aisle, i.DisplayText, i.UsedInRecipes)).ToList();
+            var items = ShoppingListBuilder.Build(plan);
+            var offers = (await _prices.GetOffersAsync(items.Select(i => i.IngredientId).ToList())).ToLookup(o => o.IngredientId);
+            string? Best(ShoppingListItem i) => offers[i.IngredientId].Select(o => (o.Market, o.CostOf(i.TotalGrams).Cost)).OrderBy(o => o.Cost)
+                .Select(o => $"En ucuz {o.Market}, {o.Cost.ToString("N2", CultureInfo.GetCultureInfo("tr-TR"))} ₺").FirstOrDefault();
+            return items.Select(i => new ShoppingItemDto(i.IngredientId, i.IngredientName, i.Aisle, i.DisplayText, i.UsedInRecipes,
+                Best(i), PriceService.CompareUrl(i.IngredientName))).ToList();
         }
     }
 }

@@ -53,7 +53,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 if (ri.CalculatedGrams <= 0 || i.Kcal == null) continue;
 
                 known += weight;
-                var f = ri.CalculatedGrams / 100.0;
+                var f = ri.EdibleGrams / 100.0;
                 facts.Calories += i.Kcal.Value * f;
                 facts.Protein += (i.Protein ?? 0) * f;
                 facts.Fat += (i.Fat ?? 0) * f;

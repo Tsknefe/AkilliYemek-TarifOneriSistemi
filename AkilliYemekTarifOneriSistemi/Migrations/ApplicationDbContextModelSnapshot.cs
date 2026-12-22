@@ -123,6 +123,77 @@ namespace AkilliYemekTarifOneriSistemi.Migrations
                     b.ToTable("Ingredients");
                 });
 
+            modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.MarketPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("ByWeight")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("IngredientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Market")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<double>("PackGrams")
+                        .HasColumnType("float");
+
+                    b.Property<string>("PackText")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime>("SeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientId", "SeenAt");
+
+                    b.HasIndex("UserId", "IngredientId", "Market")
+                        .IsUnique();
+
+                    b.ToTable("MarketPrices");
+                });
+
+            modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.MealSkip", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("MealSkips");
+                });
+
             modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.NutritionFacts", b =>
                 {
                     b.Property<int>("Id")
@@ -786,6 +857,28 @@ namespace AkilliYemekTarifOneriSistemi.Migrations
                     b.Navigation("Recipe");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.MarketPrice", b =>
+                {
+                    b.HasOne("AkilliYemekTarifOneriSistemi.Models.Ingredient", "Ingredient")
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingredient");
+                });
+
+            modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.MealSkip", b =>
+                {
+                    b.HasOne("AkilliYemekTarifOneriSistemi.Models.Recipe", "Recipe")
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recipe");
                 });
 
             modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.NutritionFacts", b =>

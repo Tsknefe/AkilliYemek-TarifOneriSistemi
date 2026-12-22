@@ -10,7 +10,7 @@
             <div class="stack" style="gap:.8rem">
                 <h2><a asp-action="Details" asp-route-id="@p.Id">@p.StartDate.ToString("d MMMM", tr) – @p.StartDate.AddDays(6).ToString("d MMMM", tr)</a></h2>
                 @if (p.Items.Count == 0) { <span class="muted">Boş plan</span> }
-                else { <div class="yigin">@foreach (var r in p.Items.Select(i => i.Recipe).DistinctBy(r => r.Id).Take(8)) { <img src="@RecipeVisual.Of(r).Drawing" alt="@r.Title" title="@r.Title" /> }</div> }
+                else { <div class="yigin">@foreach (var r in p.Items.Select(i => i.Recipe).DistinctBy(r => r.Id).Take(8)) { <img class="@RecipeVisual.Of(r).Kind" src="@RecipeVisual.Of(r).Image" alt="@r.Title" title="@r.Title" /> }</div> }
             </div>
             <div class="row"><a class="btn alt small" asp-action="ShoppingList" asp-route-id="@p.Id">Alışveriş listesi</a><form asp-action="Delete" asp-route-id="@p.Id" method="post" data-confirm="Bu plan silinsin mi?"><button class="link">Sil</button></form></div>
         </article>

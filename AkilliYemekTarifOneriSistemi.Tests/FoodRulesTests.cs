@@ -106,7 +106,7 @@ public class FoodRulesTests
     [InlineData(2, "yemek kaşığı", "Zeytinyağı", 27.3)]
     [InlineData(2, "diş", "Sarımsak", 8)]
     [InlineData(2, "dilim", "Ekmek", 50)]
-    [InlineData(3, "adet", "Yumurta", 165)]
+    [InlineData(3, "adet", "Yumurta", 174)]
     [InlineData(1.5, "kg", "Patates", 1500)]
     public void Birimler_grama_cevrilir(double q, string unit, string name, double grams) =>
         Assert.Equal(grams, UnitConverter.ToGrams(q, unit, Ing(name).CatalogHead())!.Value, 1);

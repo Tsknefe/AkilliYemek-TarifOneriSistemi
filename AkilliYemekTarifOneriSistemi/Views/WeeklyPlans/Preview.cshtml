@@ -15,14 +15,24 @@
         <div><label for="start">Başlangıç</label><input id="start" type="date" name="start" value="@Model.Start.ToString("yyyy-MM-dd")" /></div>
         <div><label for="persons">Kaç kişi</label><input id="persons" type="number" name="persons" min="1" max="12" value="@Model.Persons" /></div>
         <div><label for="snack">Ara öğün</label><select id="snack" name="snack"><option value="false">Yok</option><option value="true" selected="@Model.WithSnack">Günde bir</option></select></div>
+        <div><label for="economy">Bütçe</label><select id="economy" name="economy"><option value="false">Fark etmez</option><option value="true" selected="@Model.Economy">Ucuz tarifler önde</option></select></div>
         <input type="hidden" name="seed" value="@Model.Seed" />
         <div class="sag"><button class="btn alt" name="shuffle" value="true"><svg class="i"><use href="#don" /></svg>Yeniden karıştır</button><button class="btn" form="save">Planı kaydet</button></div>
     </form>
     <form id="save" asp-action="Save" method="post">
         <input type="hidden" name="start" value="@Model.Start.ToString("yyyy-MM-dd")" /><input type="hidden" name="seed" value="@Model.Seed" />
-        <input type="hidden" name="persons" value="@Model.Persons" /><input type="hidden" name="snack" value="@(Model.WithSnack ? "true" : "false")" />
+        <input type="hidden" name="persons" value="@Model.Persons" /><input type="hidden" name="snack" value="@(Model.WithSnack ? "true" : "false")" /><input type="hidden" name="economy" value="@(Model.Economy ? "true" : "false")" />
     </form>
-    <div class="pano" style="--satir:@(Model.Days.Max(d => d.Meals.Count) + 1)" tabindex="0" role="group" aria-label="Haftalık plan">
+    @{ var b = Model.Balance; }
+    <ul class="denge num" aria-label="Haftanın dengesi">
+        <li class="@(b.Fish >= PlanBalance.FishTarget ? "tam" : "")"><b>@b.Fish</b> balık öğünü</li>
+        <li class="@(b.Legume >= 2 ? "tam" : "")"><b>@b.Legume</b> kurubaklagil öğünü</li>
+        <li class="@(b.RedMeat <= 4 ? "tam" : "")"><b>@b.RedMeat</b> kırmızı et öğünü</li>
+        <li class="@(b.Fiber >= PlanBalance.FiberTarget ? "tam" : "")"><b>@b.Fiber.ToString("0") g</b> lif, günlük ortalama</li>
+        <li class="tam"><b>@b.Protein.ToString("0") g</b> protein, günlük ortalama</li>
+    </ul>
+    @if (Model.Economy && Model.PriceCoverage < 0.7) { <div class="note">Tariflerin %@((Model.PriceCoverage * 100).ToString("0")) kadarının tutarı biliniyor. Alışveriş listesinde fiyat ekledikçe bütçe seçimi daha isabetli olur.</div> }
+    <div class="pano dagit" style="--satir:@(Model.Days.Max(d => d.Meals.Count) + 1)" tabindex="0" role="group" aria-label="Haftalık plan">
         @foreach (var day in Model.Days)
         {
             <section class="gun">

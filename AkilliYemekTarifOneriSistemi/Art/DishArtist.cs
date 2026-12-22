@@ -390,7 +390,7 @@ namespace AkilliYemekTarifOneriSistemi.Art
                 return;
             }
             Scatter(Mix(24, "but"), 124, 1.05, 1.35);
-            Put("but", 160, 150, 3.1, -30); Put("but", 254, 186, 3.1, 60); Put("but", 172, 256, 3, 170);
+            Put("but", 168, 146, 3.1, -92); Put("but", 262, 206, 3.1, 28); Put("but", 158, 254, 3, 118);
             Garnish("dereotu", 8, 116, .75);
         }
 

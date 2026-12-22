@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="usda-sr28.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\AkilliYemekTarifOneriSistemi\AkilliYemekTarifOneriSistemi.csproj" />
   </ItemGroup>
