@@ -7,6 +7,13 @@
         <li><a asp-controller="AdminIngredients" asp-action="Index" asp-route-pending="true">Onay bekleyen malzeme</a><strong class="num">@ViewBag.PendingCount</strong></li>
         <li><a asp-controller="AdminSupport" asp-action="Index">Okunmamış destek konuşması</a><strong class="num">@ViewBag.UnreadCount</strong></li>
         <li><span>Gemini asistanı</span><span class="tag @(ViewBag.AiEnabled ? "ok" : "warn")">@(ViewBag.AiEnabled ? "Açık" : "Anahtar girilmemiş")</span></li>
+        <li><span>İnternette fiyat arama<br /><small class="hint">Google'da arar. Ücretli Gemini planı ister, kapalıyken düğmesi görünmez.</small></span>
+            @if (ViewBag.SearchKey)
+            {
+                <form method="post" asp-action="WebSearch"><input type="hidden" name="on" value="@(ViewBag.SearchOn ? "false" : "true")" />
+                    <button class="salter" role="switch" aria-checked="@(ViewBag.SearchOn ? "true" : "false")" aria-label="İnternette fiyat arama"><i></i><span>@(ViewBag.SearchOn ? "Açık" : "Kapalı")</span></button></form>
+            }
+            else { <span class="tag warn">Anahtar girilmemiş</span> }</li>
     </ul>
     @foreach (var (title, hint, list) in new[] { ("Malzemesi olmayan tarifler", "Alerjisi veya özel beslenmesi olan kullanıcılara önerilmez.", noIng), ("Besin değeri eksik tarifler", "Bazı birimler grama çevrilemedi ya da malzemenin değeri bilinmiyor.", low) })
     {

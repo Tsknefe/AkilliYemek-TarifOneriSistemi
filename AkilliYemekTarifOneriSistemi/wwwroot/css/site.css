@@ -404,6 +404,11 @@ td.end, th.end { text-align: right; }
 .tag { display: inline-block; padding: .2rem .65rem; border-radius: 99px; background: #f6eeec; font-size: .92rem; font-weight: 700; }
 .tag.warn { background: #fdeec6; }
 .tag.ok { background: var(--nane); }
+.salter { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0; border: 0; background: none; font: 700 1rem var(--govde); color: inherit; cursor: pointer; }
+.salter i { width: 52px; height: 30px; border-radius: 99px; background: #a89492; position: relative; transition: background .15s; }
+.salter i::after { content: ""; position: absolute; inset: 4px auto 4px 4px; width: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.salter[aria-checked=true] i { background: var(--cini); }
+.salter[aria-checked=true] i::after { transform: translateX(22px); }
 .admin-bar { background: var(--patlican); }
 .admin-bar .wrap { display: flex; flex-wrap: wrap; gap: .25rem; padding-block: .5rem; }
 .admin-bar a { color: #fff; text-decoration: none; padding: .5rem 1rem; border-radius: 99px; }

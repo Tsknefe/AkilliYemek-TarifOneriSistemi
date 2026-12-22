@@ -1,8 +1,9 @@
 @model List<ShoppingListItem>
-@inject AkilliYemekTarifOneriSistemi.Services.Ai.IWebSearch web
+@inject AkilliYemekTarifOneriSistemi.Services.Implementations.IWebSearchSwitch webSearch
 @{
     ViewData["Title"] = "Alışveriş listesi";
     var plan = (WeeklyPlan)ViewBag.Plan;
+    var searchOn = await webSearch.IsOnAsync();
     var prices = (ShoppingPrices)ViewBag.Prices;
     var feed = (FeedState)ViewBag.Feed;
     var tr = new System.Globalization.CultureInfo("tr-TR");
@@ -58,7 +59,7 @@
                                 @if (best.Market != null) { <small class="ucuz num">@(prices.Offers[i.IngredientId].Count() > 1 ? "En ucuz " : "")@best.Market, @Lira(best.Cost)</small> }
                                 else if (head != null && prices.Hal.PerKg.TryGetValue(head.Name, out var hal)) { <small class="num">@HalText(head, hal)</small> }</span>
                             <strong class="num">@i.DisplayText</strong></label>
-                        @if (best.Market != null || web.IsConfigured) { <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Item", "Prices", new { id = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button> }
+                        @if (best.Market != null || searchOn) { <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Item", "Prices", new { id = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button> }
                     </div>
                 }
             </section>

@@ -98,6 +98,7 @@ builder.Services.AddHttpClient<IHalPriceClient, HalPriceClient>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
 });
 builder.Services.AddScoped<IPriceService, PriceService>();
+builder.Services.AddScoped<IWebSearchSwitch, WebSearchSwitch>();
 var crawl = config.GetSection("Prices:Market").Get<CrawlOptions>() ?? new CrawlOptions();
 builder.Services.AddSingleton(crawl);
 builder.Services.AddHttpClient("market", http =>

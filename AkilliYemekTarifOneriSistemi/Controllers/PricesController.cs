@@ -70,10 +70,10 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
 
         /// Kullanıcı düğmeye basınca internette arar. Sonuç saklanmaz.
         [HttpPost, EnableRateLimiting("ai"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        public async Task<IActionResult> Search(int id, [FromServices] IWebSearch web, CancellationToken ct)
+        public async Task<IActionResult> Search(int id, [FromServices] IWebSearch web, [FromServices] IWebSearchSwitch search, CancellationToken ct)
         {
             var name = await _context.Ingredients.Where(i => i.Id == id).Select(i => i.Name).FirstOrDefaultAsync(ct);
-            if (name == null || !web.IsConfigured) return NotFound();
+            if (name == null || !await search.IsOnAsync()) return NotFound();
             return PartialView("_Ara", await web.PricesAsync(name, ct));
         }
 

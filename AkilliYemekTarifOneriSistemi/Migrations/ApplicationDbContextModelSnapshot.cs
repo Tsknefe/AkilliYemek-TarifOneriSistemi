@@ -375,6 +375,20 @@ namespace AkilliYemekTarifOneriSistemi.Migrations
                     b.ToTable("RecipeTags");
                 });
 
+            modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.SiteSwitch", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("On")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("SiteSwitches");
+                });
+
             modelBuilder.Entity("AkilliYemekTarifOneriSistemi.Models.SupportMessage", b =>
                 {
                     b.Property<int>("Id")

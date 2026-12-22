@@ -40,6 +40,7 @@ namespace AkilliYemekTarifOneriSistemi.Data
         public DbSet<RecipeRating> RecipeRatings => Set<RecipeRating>();
         public DbSet<MarketPrice> MarketPrices => Set<MarketPrice>();
         public DbSet<MealSkip> MealSkips => Set<MealSkip>();
+        public DbSet<SiteSwitch> SiteSwitches => Set<SiteSwitch>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

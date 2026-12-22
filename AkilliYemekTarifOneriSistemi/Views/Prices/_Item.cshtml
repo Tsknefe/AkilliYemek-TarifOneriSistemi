@@ -1,5 +1,5 @@
 @model List<MarketPrice>
-@inject AkilliYemekTarifOneriSistemi.Services.Ai.IWebSearch Web
+@inject AkilliYemekTarifOneriSistemi.Services.Implementations.IWebSearchSwitch WebSearch
 @{
     var i = (Ingredient)ViewBag.Ingredient;
     var need = ViewBag.Need as ShoppingListItem;
@@ -31,7 +31,7 @@
         <p class="hint">Raftaki fiyat şubeye göre değişebilir.</p>
     }
     else { <p>Bu malzeme için şu an kayıtlı market fiyatı yok.</p> }
-    @if (Web.IsConfigured)
+    @if (await WebSearch.IsOnAsync())
     {
         <form method="post" asp-controller="Prices" asp-action="Search" asp-route-id="@i.Id" data-ara>
             <p>BİM, A101, ŞOK, Migros, CarrefourSA ve Tarım Kredi fiyatlarını internette arayabilirsin.</p>
