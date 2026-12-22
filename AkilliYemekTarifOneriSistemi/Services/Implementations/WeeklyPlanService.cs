@@ -105,7 +105,8 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             var candidates = await GetCandidatesAsync(userId, health, item.WeeklyPlan.StartDate, item.MealType == Meals.Snack);
             if (!candidates.TryGetValue(item.MealType, out var list)) return false;
 
-            var others = list.Where(c => c.Recipe.Id != item.RecipeId).ToList();
+            var sameDay = item.WeeklyPlan.Items.Where(i => i.DayOfWeek == item.DayOfWeek).Select(i => i.RecipeId).ToHashSet();
+            var others = list.Where(c => !sameDay.Contains(c.Recipe.Id)).ToList();
             var used = item.WeeklyPlan.Items.Select(i => i.RecipeId).ToHashSet();
             var fresh = others.Where(c => !used.Contains(c.Recipe.Id)).ToList();
             var pool = (fresh.Count > 0 ? fresh : others).Take(4).ToList();

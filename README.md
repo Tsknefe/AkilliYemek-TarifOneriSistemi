@@ -1,83 +1,101 @@
-# 🍽️ Akıllı Yemek ve Tarif Öneri Sistemi  
+# Porsiyon
 
-**ASP.NET Core MVC + Entity Framework Core + SQL Server** kullanılarak geliştirilmiş akıllı yemek tarifi öneri ve haftalık menü planlama uygulaması.
+Evdeki malzemelere, beslenme hedefine ve alerjilere göre tarif öneren, haftalık yemek planı ve alışveriş listesi çıkaran uygulama. ASP.NET Core 10 (MVC ve API), EF Core, SQL Server ve Flutter ile yazıldı.
 
-Sistem, kullanıcıların evdeki malzemelerine, diyet tercihlerine, kalori ihtiyaçlarına ve tarif hazırlama sürelerine göre akıllı öneriler sunar.  
-Ayrıca haftalık yemek planı oluşturabilir, favori tarifleri yönetebilir ve alışveriş listesi üretebilir.
+## Neler yapıyor
 
----
+- **Tarif önerisi:** Eldeki malzeme, süre, porsiyon kalorisi, makrolar ve kullanıcının beğenilerine göre puanlar, puanın nedenini ve eksik malzemeleri gösterir.
+- **Alerji ve beslenme kontrolü:** 12 alerjen grubu; vejetaryen, vegan, pesketaryen, glutensiz ve ketojenik beslenme. İçeriği doğrulanamayan tarifi önermez.
+- **Haftalık plan:** 7 günü birlikte optimize eder. Günlük kaloriyi hedefe yaklaştırır, tekrarı azaltır, porsiyonu ayarlar.
+- **Alışveriş listesi:** Malzemeleri kişi sayısına göre toplar, reyona göre sıralar. CSV ve PDF çıktısı verir.
+- **Gemini asistanı (isteğe bağlı):** "Domates ve yumurta var, 20 dakikam var" cümlesini aramaya çevirir, malzeme yerine ne kullanılacağını önerir. Her öneri kural motorundan geçer. Anahtar yoksa yerel ayrıştırıcı ve hazır ikame listesi çalışır.
+- **Yönetim paneli:** Tarif, malzeme, alerjen onayı ve destek mesajları.
+- **Mobil uygulama:** Aynı API'yi kullanan Flutter uygulaması (`mobile/`).
 
-# 📌 Özellikler
+## Çalıştırma
 
-### ✔ Kullanıcı Yönetimi
-- Kayıt / Giriş / Çıkış
-- Role-based Authorization (Admin – User)
-- Identity tabanlı oturum yönetimi
+### Visual Studio veya dotnet CLI
 
-### ✔ Tarif Yönetimi (CRUD)
-- Tarif ekleme / düzenleme / silme / görüntüleme
-- Tarife malzeme ekleme (RecipeIngredient)
-- Tarif arama & filtreleme
+.NET 10 SDK ve SQL Server LocalDB gerekir.
 
-### ✔ Malzeme Yönetimi (CRUD)
-- Ingredient ekleme, düzenleme, silme
-- Miktar & birim yönetimi
+```bash
+cd AkilliYemekTarifOneriSistemi
+dotnet user-secrets set "Admin:Email" "sen@ornek.com"
+dotnet user-secrets set "Admin:Password" "GucluBirSifre1"
+dotnet user-secrets set "Gemini:ApiKey" "ANAHTARIN"
+dotnet run --launch-profile http
+```
 
-### ✔ Besin Değeri Analizi
-- OpenFoodFacts API entegrasyonu
-- Kalori, protein, yağ, karbonhidrat, şeker, lif, sodyum değeri hesaplama
-- NutritionFacts tablosuna otomatik kayıt
+Site `http://localhost:5065`, API belgesi `http://localhost:5065/swagger` adresinde açılır. Geliştirme ortamında migration'lar otomatik uygulanır. Var olan veritabanını yükseltmeden önce yedek al.
 
-### ✔ Akıllı Tarif Öneri Motoru
-- Kullanıcının evdeki malzemelerine göre öneri
-- Diyet tipi uyumu
-- Kalori uyumu
-- Süre uyumu
-- Toplam “recommendation score” algoritması
+SQL Server olmadan denemek için:
 
-### ✔ Haftalık Yemek Planı
-- 7 gün × 3 öğün planlama
-- Tarif tekrarını azaltan algoritma
-- Kalori ve diyet tipi hedeflerine göre plan oluşturma
+```bash
+dotnet run --launch-profile http -- --Database:Provider=Sqlite --ConnectionStrings:DefaultConnection="Data Source=porsiyon.db"
+```
 
-### ✔ Favoriler & Alışveriş Listesi
-- User – Recipe arasında **N-N** ilişki
-- Haftalık plan → Alışveriş listesi üretme
-- Birim dönüştürme (ör. 500g + 0.5kg = 1kg birleştirme)
-- CSV export
+SQLite seçeneği yalnızca deneme içindir, migration kullanmaz.
 
-### ✔ Raporlama
-- QuestPDF ile haftalık plan PDF çıktısı
-- Alışveriş listesini CSV olarak indirme
+### Docker
 
----
+```bash
+cp .env.example .env   # değerleri doldur
+docker compose up --build
+```
 
-# 🧱 Proje Mimari Yapısı
+### Mobil
+
+Flutter 3.35 veya üstü gerekir. İlk kurulumda platform klasörlerini üreten betiği çalıştır:
+
+```powershell
+cd mobile
+./kur.ps1        # macOS ve Linux: ./kur.sh
+flutter run
+```
+
+Android emülatörü bilgisayardaki sunucuya `10.0.2.2:5065` üzerinden kendiliğinden bağlanır. Gerçek telefon için sunucuyu ağa aç ve adresi ver:
+
+```bash
+dotnet run --launch-profile http -- --urls http://0.0.0.0:5065
+flutter run --dart-define=API_URL=http://BILGISAYARIN_IP_ADRESI:5065
+```
+
+Yayına çıkarken API'yi HTTPS üzerinden sun.
+
+## Yapı
 
 ```text
 AkilliYemekTarifOneriSistemi/
-│
-├── Models/
-│   ├── Recipe.cs
-│   ├── Ingredient.cs
-│   ├── RecipeIngredient.cs
-│   └── NutritionFacts.cs
-│
-├── Data/
-│   └── ApplicationDbContext.cs
-│
-├── Services/
-│   ├── Interfaces/
-│   │   ├── IRecipeService.cs
-│   │   ├── IIngredientService.cs
-│   │   ├── INutritionService.cs
-│   │   └── IWeeklyPlanService.cs
-│   └── Implementations/
-│       ├── RecipeService.cs
-│       ├── IngredientService.cs
-│       ├── NutritionService.cs
-│       └── WeeklyPlanService.cs
-│
-├── Controllers/
-├── Views/
-└── Migrations/
+  Domain/        Saf kurallar: malzeme kataloğu, alerji ve diyet, birim, puanlama, planlayıcı
+  Services/      Veritabanı ve dış servisler (Ai/ altında Gemini)
+  Controllers/   Web, Admin ve Api (api/v1)
+  Views/         Razor sayfaları
+AkilliYemekTarifOneriSistemi.Tests/   Birim ve uçtan uca API testleri
+mobile/                               Flutter uygulaması
+```
+
+## Öneri nasıl hesaplanıyor
+
+1. Alerjisi veya beslenme biçimi nedeniyle uygun olmayan ve doğrulanamayan tarifler elenir.
+2. Malzeme seçildiyse en az biri eşleşmeyen tarifler elenir. Tuz, yağ ve baharat eksik sayılmaz.
+3. Kalan ölçütlerin ağırlıklı ortalaması alınır: malzeme 0,40, kalori 0,20, makro 0,15, beğeni 0,15, süre 0,10. Kullanılmayan ölçütün ağırlığı diğerlerine dağılır.
+4. Birbirine çok benzeyen tarifler listede seyreltilir.
+
+Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kalori sapması, tekrar ve porsiyon değişikliği cezalandırılır.
+
+## Sınırlar
+
+- Malzeme kataloğundaki besin değerleri yaklaşıktır. Yayına çıkmadan önce TürKomp veya USDA ile karşılaştırılmalıdır.
+- Alerjen bilgisi malzeme adına dayanır. Paketli ürünlerde etiketi kontrol etmek gerekir.
+- Uygulama tıbbi tavsiye vermez.
+
+## Test
+
+```bash
+dotnet test
+cd mobile && flutter test
+```
+
+## Lisans
+
+MIT. Sofia Sans yazı tipi SIL Open Font License ile dağıtılır.
