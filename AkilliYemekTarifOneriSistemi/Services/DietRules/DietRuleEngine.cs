@@ -8,10 +8,10 @@ namespace AkilliYemekTarifOneriSistemi.Services.DietRules
     {
         private static readonly string[] NonVeganKeywords =
         {
-            "et","kıyma","tavuk","balık","somon","hindi","kuzu","dana","sucuk","salam","sosis","pastırma",
+            "et","kÄ±yma","tavuk","balÄ±k","somon","hindi","kuzu","dana","sucuk","salam","sosis","pastÄ±rma",
             "meat","beef","chicken","fish","salmon","turkey","lamb","sausage","bacon","ham","salami","pepperoni",
 
-            "süt","peynir","yoğurt","tereyağ","kaymak","krema","lor",
+            "sÃ¼t","peynir","yoÄŸurt","tereyaÄŸ","kaymak","krema","lor",
             "milk","cheese","yogurt","butter","cream","whey",
 
             "yumurta","egg",
@@ -21,20 +21,20 @@ namespace AkilliYemekTarifOneriSistemi.Services.DietRules
 
         private static readonly string[] NonVegetarianKeywords =
         {
-            "et","kıyma","tavuk","balık","somon","hindi","kuzu","dana","sucuk","salam","sosis","pastırma",
+            "et","kÄ±yma","tavuk","balÄ±k","somon","hindi","kuzu","dana","sucuk","salam","sosis","pastÄ±rma",
             "meat","beef","chicken","fish","salmon","turkey","lamb","sausage","bacon","ham","salami","pepperoni"
         };
 
         private static readonly string[] GlutenKeywords =
         {
-            "buğday","un","ekmek","makarna","bulgur","irmik","şehriye","galeta","kraker","arpa","çavdar",
+            "buÄŸday","un","ekmek","makarna","bulgur","irmik","ÅŸehriye","galeta","kraker","arpa","Ã§avdar",
             "wheat","flour","bread","pasta","bulgur","semolina","vermicelli","cracker","breadcrumbs","barley","rye"
         };
 
         private static readonly string[] HighCarbKeywords =
         {
-            "şeker","toz şeker","bal","pekmez","reçel",
-            "pirinç","bulgur","makarna","ekmek","un","patates","mısır","yulaf",
+            "ÅŸeker","toz ÅŸeker","bal","pekmez","reÃ§el",
+            "pirinÃ§","bulgur","makarna","ekmek","un","patates","mÄ±sÄ±r","yulaf",
             "mercimek","nohut","fasulye",
             "sugar","honey","molasses","jam",
             "rice","bulgur","pasta","bread","flour","potato","corn","oat",

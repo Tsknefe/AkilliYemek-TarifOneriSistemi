@@ -162,10 +162,10 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
             return category switch
             {
-                "kahvaltý" => "breakfast",
+                "kahvaltÄ±" => "breakfast",
 
                 
-                "çorba" => "lunch",
+                "Ã§orba" => "lunch",
                 "salata" => "lunch",
 
                 
@@ -176,8 +176,8 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 "vejetaryen" => "lunch,dinner",
 
                 
-                "tatlý" => "snack",
-                "atýþtýrmalýk" => "snack",
+                "tatlÄ±" => "snack",
+                "atÄ±ÅŸtÄ±rmalÄ±k" => "snack",
 
                 _ => ""
             };

@@ -53,7 +53,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
         public string GetBMICategory(double bmi)
         {
-            if (bmi < 18.5) return "Zayýf";
+            if (bmi < 18.5) return "ZayÄ±f";
             if (bmi < 25) return "Normal";
             if (bmi < 30) return "Fazla Kilolu";
             return "Obez";

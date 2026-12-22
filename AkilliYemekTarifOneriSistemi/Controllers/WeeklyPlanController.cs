@@ -54,14 +54,14 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
 
                 if (oldDiet != currentDiet)
                 {
-                    ViewBag.Warning = $"Profil diyet türünüz deðiþti ({oldDiet} › {currentDiet}). Plan yeniden oluþturuldu. Kaydet’e basarak güncelleyebilirsiniz.";
+                    ViewBag.Warning = $"Profil diyet tÃ¼rÃ¼nÃ¼z deÄŸiÅŸti ({oldDiet} â€º {currentDiet}). Plan yeniden oluÅŸturuldu. Kaydetâ€™e basarak gÃ¼ncelleyebilirsiniz.";
                 }
             }
 
             var plan = await _weeklyPlanService.GenerateWeeklyPlanAsync(userId, start);
 
             if (plan == null)
-                ViewBag.Error = "Plan oluþturulamadý. Profil bilgilerinizi doldurun.";
+                ViewBag.Error = "Plan oluÅŸturulamadÄ±. Profil bilgilerinizi doldurun.";
 
             return View(plan);
         }
@@ -82,7 +82,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
 
             int id = await _weeklyPlanService.SaveOrReplaceGeneratedPlanAsync(userId, dto);
 
-            TempData["SuccessMessage"] = "Otomatik plan kaydedildi/güncellendi.";
+            TempData["SuccessMessage"] = "Otomatik plan kaydedildi/gÃ¼ncellendi.";
             return RedirectToAction("Details", "WeeklyPlans", new { id });
         }
     }

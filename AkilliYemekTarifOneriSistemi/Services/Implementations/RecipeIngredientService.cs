@@ -45,7 +45,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
         {
             var ingredient = await _context.Ingredients.FindAsync(ingredientId);
             if (ingredient == null)
-                throw new InvalidOperationException("Ingredient bulunamadý");
+                throw new InvalidOperationException("Ingredient bulunamadÄ±");
 
             double grams = UnitConverter.ToGram(quantity, unit, ingredient.Name);
 
@@ -83,7 +83,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
 
             var ingredient = await _context.Ingredients.FindAsync(ingredientId);
             if (ingredient == null)
-                throw new InvalidOperationException("Ingredient bulunamadý");
+                throw new InvalidOperationException("Ingredient bulunamadÄ±");
 
             double grams = UnitConverter.ToGram(quantity, unit, ingredient.Name);
 

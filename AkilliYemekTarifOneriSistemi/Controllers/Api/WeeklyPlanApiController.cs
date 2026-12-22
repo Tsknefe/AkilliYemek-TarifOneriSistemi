@@ -29,7 +29,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
 
             var plan = await _weeklyPlanService.GenerateWeeklyPlanAsync(userId, startDate);
             if (plan == null)
-                return BadRequest("Profiliniz veya uygun tarif bulunamadý. Lütfen UserProfile bilgilerinizin dolu olduðundan emin olun.");
+                return BadRequest("Profiliniz veya uygun tarif bulunamadÄ±. LÃ¼tfen UserProfile bilgilerinizin dolu olduÄŸundan emin olun.");
 
             return Ok(plan);
         }

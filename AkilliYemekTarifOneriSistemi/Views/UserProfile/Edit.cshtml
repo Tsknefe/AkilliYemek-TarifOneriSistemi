@@ -1,14 +1,14 @@
 @model AkilliYemekTarifOneriSistemi.Models.ViewModels.UserProfileEditViewModel
 @{
-    ViewData["Title"] = "Profili Düzenle";
+    ViewData["Title"] = "Profili DÃ¼zenle";
 }
 
 <div class="container mt-4">
     <div class="col-md-8 offset-md-2">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white d-flex justify-content-between">
-                <h4 class="mb-0"> Profili Düzenle</h4>
-                <a asp-action="Index" class="btn btn-light btn-sm">‹ Profilime Dön</a>
+                <h4 class="mb-0"> Profili DÃ¼zenle</h4>
+                <a asp-action="Index" class="btn btn-light btn-sm">â€¹ Profilime DÃ¶n</a>
             </div>
 
             <div class="card-body">
@@ -19,7 +19,7 @@
 
                     <div class="row">
                         <div class="col-md-4 mb-3">
-                            <label>Yaþ</label>
+                            <label>YaÅŸ</label>
                             <input asp-for="Age" class="form-control" />
                             <span asp-validation-for="Age" class="text-danger"></span>
                         </div>
@@ -41,7 +41,7 @@
                         <label>Cinsiyet</label>
                         <select asp-for="Gender" class="form-select">
                             <option value="Male">Erkek</option>
-                            <option value="Female">Kadýn</option>
+                            <option value="Female">KadÄ±n</option>
                         </select>
                     </div>
 
@@ -66,7 +66,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label>Diyet Türü</label>
+                        <label>Diyet TÃ¼rÃ¼</label>
                         <select asp-for="DietType" class="form-select">
                             <option value="Normal">Normal</option>
                             <option value="Vegan">Vegan</option>

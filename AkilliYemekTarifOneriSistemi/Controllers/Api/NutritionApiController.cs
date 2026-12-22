@@ -21,12 +21,12 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
             [FromQuery] string? englishName = null)
         {
             if (string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(englishName))
-                return BadRequest("En azýndan name veya englishName parametresi dolu olmalý");
+                return BadRequest("En azÄ±ndan name veya englishName parametresi dolu olmalÄ±");
 
             var nf = await _nutritionService.GetNutritionAsync(name, englishName);
 
             if (nf is null)
-                return NotFound("Uygun besin deðeri bulunamadý");
+                return NotFound("Uygun besin deÄŸeri bulunamadÄ±");
 
             return Ok(nf);
         }
@@ -35,12 +35,12 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         public async Task<ActionResult<NutritionFacts>> RecalculateForRecipe(int recipeId)
         {
             if (recipeId <= 0)
-                return BadRequest("Geçersiz recipeId");
+                return BadRequest("GeÃ§ersiz recipeId");
 
             var nf = await _nutritionService.SaveNutritionForRecipeAsync(recipeId);
 
             if (nf is null)
-                return NotFound("Verilen recipeId için tarif bulunamadý veya hesaplama yapýlamadý");
+                return NotFound("Verilen recipeId iÃ§in tarif bulunamadÄ± veya hesaplama yapÄ±lamadÄ±");
 
             return Ok(nf);
         }

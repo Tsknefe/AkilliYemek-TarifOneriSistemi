@@ -1,19 +1,19 @@
 @model AkilliYemekTarifOneriSistemi.Services.Interfaces.WeeklyPlanDto
 
 @{
-    ViewData["Title"] = "Otomatik Haftalýk Plan";
+    ViewData["Title"] = "Otomatik HaftalÄ±k Plan";
 }
 
 <div class="container mt-4">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h1 class="display-6"> Otomatik Haftalýk Plan</h1>
-            <p class="text-muted">Günlük hedef: <b>@Model?.TargetDailyCalories</b> kcal</p>
+            <h1 class="display-6"> Otomatik HaftalÄ±k Plan</h1>
+            <p class="text-muted">GÃ¼nlÃ¼k hedef: <b>@Model?.TargetDailyCalories</b> kcal</p>
         </div>
 
         <a asp-controller="WeeklyPlans" asp-action="Index" class="btn btn-outline-primary">
-            ‹ Manuel Planlara Dön
+            â€¹ Manuel Planlara DÃ¶n
         </a>
     </div>
 
@@ -31,7 +31,7 @@
     <form method="post" asp-action="Save" class="mb-4">
         @Html.AntiForgeryToken()
         <input type="hidden" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
-        <button class="btn btn-success"> Planý Kaydet</button>
+        <button class="btn btn-success"> PlanÄ± Kaydet</button>
     </form>
 
     <div class="row row-cols-1 row-cols-lg-2 g-3">

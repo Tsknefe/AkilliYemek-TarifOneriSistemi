@@ -44,7 +44,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
 
             await _recipeService.CreateAsync(recipe);
 
-            TempData["SuccessMessage"] = "Tarif baþarýyla eklendi.";
+            TempData["SuccessMessage"] = "Tarif baÅŸarÄ±yla eklendi.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -85,7 +85,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
             if (updated == null)
                 return NotFound();
 
-            TempData["SuccessMessage"] = "Tarif güncellendi.";
+            TempData["SuccessMessage"] = "Tarif gÃ¼ncellendi.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -169,7 +169,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
                 }
             }
 
-            TempData["SuccessMessage"] = $"MealTags otomatik atandý. Güncellenen tarif: {updatedCount}";
+            TempData["SuccessMessage"] = $"MealTags otomatik atandÄ±. GÃ¼ncellenen tarif: {updatedCount}";
             return RedirectToAction(nameof(Index));
         }
     }

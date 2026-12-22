@@ -36,7 +36,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
         {
             if (ingredientId == 0 || quantity <= 0 || string.IsNullOrWhiteSpace(unit))
             {
-                ModelState.AddModelError("", "Lütfen tüm alanlarý doldurun");
+                ModelState.AddModelError("", "LÃ¼tfen tÃ¼m alanlarÄ± doldurun");
                 ViewBag.RecipeId = id;
                 ViewBag.Ingredients = await _context.Ingredients.ToListAsync();
                 return View();

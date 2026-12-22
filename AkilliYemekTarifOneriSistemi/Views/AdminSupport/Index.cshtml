@@ -1,15 +1,15 @@
 @model List<(string userId, string? userEmail, DateTime lastAt)>
 
 @{
-    ViewData["Title"] = "Destek Mesajlarý (Admin)";
+    ViewData["Title"] = "Destek MesajlarÄ± (Admin)";
 }
 
 <div class="container mt-4">
-    <h3 class="mb-3">Destek Mesajlarý</h3>
+    <h3 class="mb-3">Destek MesajlarÄ±</h3>
 
     @if (Model == null || !Model.Any())
     {
-        <div class="alert alert-info">Henüz mesaj yok.</div>
+        <div class="alert alert-info">HenÃ¼z mesaj yok.</div>
     }
     else
     {
@@ -18,8 +18,8 @@
                 <table class="table mb-0">
                     <thead>
                         <tr>
-                            <th>Kullanýcý</th>
-                            <th>Son Mesaj Zamaný</th>
+                            <th>KullanÄ±cÄ±</th>
+                            <th>Son Mesaj ZamanÄ±</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -37,7 +37,7 @@
                                        asp-controller="AdminSupport"
                                        asp-action="Thread"
                                        asp-route-userId="@t.userId">
-                                        Aç
+                                        AÃ§
                                     </a>
                                 </td>
                             </tr>

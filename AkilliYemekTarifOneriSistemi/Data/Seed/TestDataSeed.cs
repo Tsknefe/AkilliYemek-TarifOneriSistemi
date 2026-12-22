@@ -16,11 +16,11 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
                 var ingredients = new List<Ingredient>
                 {
                     new() { Name = "Domates", EnglishName = "Tomato", DefaultUnit = "g" },
-                    new() { Name = "Soðan", EnglishName = "Onion", DefaultUnit = "g" },
-                    new() { Name = "Tavuk Göðsü", EnglishName = "Chicken Breast", DefaultUnit = "g" },
-                    new() { Name = "Zeytinyaðý", EnglishName = "Olive Oil", DefaultUnit = "ml" },
-                    new() { Name = "Sarýmsak", EnglishName = "Garlic", DefaultUnit = "adet" },
-                    new() { Name = "Pirinç", EnglishName = "Rice", DefaultUnit = "g" },
+                    new() { Name = "SoÄŸan", EnglishName = "Onion", DefaultUnit = "g" },
+                    new() { Name = "Tavuk GÃ¶ÄŸsÃ¼", EnglishName = "Chicken Breast", DefaultUnit = "g" },
+                    new() { Name = "ZeytinyaÄŸÄ±", EnglishName = "Olive Oil", DefaultUnit = "ml" },
+                    new() { Name = "SarÄ±msak", EnglishName = "Garlic", DefaultUnit = "adet" },
+                    new() { Name = "PirinÃ§", EnglishName = "Rice", DefaultUnit = "g" },
                     new() { Name = "Makarna", EnglishName = "Pasta", DefaultUnit = "g" }
                 };
 
@@ -36,7 +36,7 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
                 var recipe = new Recipe
                 {
                     Title = "Tavuklu Sebze Sote",
-                    Description = "Protein aðýrlýklý, pratik bir akþam yemeði",
+                    Description = "Protein aÄŸÄ±rlÄ±klÄ±, pratik bir akÅŸam yemeÄŸi",
                     CookingTime = 25,
                     Servings = 2,
                     DietType = "standard",
@@ -66,8 +66,8 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
                 
                 
                 var domates = await context.Ingredients.FirstAsync(x => x.Name == "Domates");
-                var tavuk = await context.Ingredients.FirstAsync(x => x.Name == "Tavuk Göðsü");
-                var zeytinyagi = await context.Ingredients.FirstAsync(x => x.Name == "Zeytinyaðý");
+                var tavuk = await context.Ingredients.FirstAsync(x => x.Name == "Tavuk GÃ¶ÄŸsÃ¼");
+                var zeytinyagi = await context.Ingredients.FirstAsync(x => x.Name == "ZeytinyaÄŸÄ±");
 
                 context.RecipeIngredients.AddRange(
                     new RecipeIngredient

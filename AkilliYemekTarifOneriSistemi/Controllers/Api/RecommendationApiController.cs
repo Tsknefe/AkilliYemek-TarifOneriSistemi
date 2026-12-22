@@ -21,7 +21,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         public async Task<IActionResult> RecommendBasic([FromBody] RecommendationRequestDto dto)
         {
             if (dto == null)
-                return BadRequest("Ýstek gövdesi boþ olamaz");
+                return BadRequest("Ä°stek gÃ¶vdesi boÅŸ olamaz");
 
             dto.Top ??= 10;
 
@@ -58,13 +58,13 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         public async Task<IActionResult> RecommendForUser([FromBody] UserRecommendationRequestDto dto)
         {
             if (dto == null)
-                return BadRequest("Ýstek gövdesi boþ olamaz");
+                return BadRequest("Ä°stek gÃ¶vdesi boÅŸ olamaz");
 
             dto.Top ??= 10;
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId))
-                return Unauthorized("Kullanýcý bilgisi bulunamadý");
+                return Unauthorized("KullanÄ±cÄ± bilgisi bulunamadÄ±");
 
             var results = await _recommendationService.RecommendForUserAsync(
                 userId,

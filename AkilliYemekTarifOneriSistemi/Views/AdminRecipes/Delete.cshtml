@@ -7,12 +7,12 @@
 <h2> Tarif Sil</h2>
 
 <div class="alert alert-danger">
-    <strong>@Model.Title</strong> adlý tarifi silmek istediðinize emin misiniz?
+    <strong>@Model.Title</strong> adlÄ± tarifi silmek istediÄŸinize emin misiniz?
 </div>
 
 <form asp-action="Delete" method="post">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <button type="submit" class="btn btn-danger">Evet, Sil</button>
-    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+    <a asp-action="Index" class="btn btn-secondary">VazgeÃ§</a>
 </form>

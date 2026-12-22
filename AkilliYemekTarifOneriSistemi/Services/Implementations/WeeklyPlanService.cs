@@ -103,13 +103,13 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 var usedToday = new HashSet<int>();
 
                 var bRec = PickNextDistinct(breakfastRecommended, usedToday, ref bIndex);
-                day.Meals.Add(MapToMealItemDto("Kahvaltý", bRec));
+                day.Meals.Add(MapToMealItemDto("KahvaltÄ±", bRec));
 
                 var lRec = PickNextDistinct(lunchRecommended, usedToday, ref lIndex);
-                day.Meals.Add(MapToMealItemDto("Öðle", lRec));
+                day.Meals.Add(MapToMealItemDto("Ã–ÄŸle", lRec));
 
                 var dRec = PickNextDistinct(dinnerRecommended, usedToday, ref dIndex);
-                day.Meals.Add(MapToMealItemDto("Akþam", dRec));
+                day.Meals.Add(MapToMealItemDto("AkÅŸam", dRec));
 
                 weeklyPlan.Days.Add(day);
             }
@@ -120,7 +120,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
         private static Recipe PickNextDistinct(List<RecommendationResult> list, HashSet<int> usedIds, ref int index)
         {
             if (list == null || list.Count == 0)
-                throw new InvalidOperationException("Öneri listesi boþ.");
+                throw new InvalidOperationException("Ã–neri listesi boÅŸ.");
 
             for (int i = 0; i < list.Count; i++)
             {
@@ -156,7 +156,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
                 .AnyAsync(x => x.UserId == userId && x.StartDate.Date == dto.StartDate.Date);
 
             if (exists)
-                throw new InvalidOperationException("Bu hafta için zaten bir planýnýz var.");
+                throw new InvalidOperationException("Bu hafta iÃ§in zaten bir planÄ±nÄ±z var.");
 
             
             var profile = await _healthProfileService.GetOrCreateProfileAsync(userId);
@@ -166,7 +166,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             var plan = new WeeklyPlan
             {
                 UserId = userId,
-                Title = "Otomatik Haftalýk Plan",
+                Title = "Otomatik HaftalÄ±k Plan",
                 StartDate = dto.StartDate,
 
                 
@@ -214,7 +214,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             var plan = new WeeklyPlan
             {
                 UserId = userId,
-                Title = "Otomatik Haftalýk Plan",
+                Title = "Otomatik HaftalÄ±k Plan",
                 StartDate = dto.StartDate,
 
                 

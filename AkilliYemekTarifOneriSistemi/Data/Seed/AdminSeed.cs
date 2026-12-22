@@ -48,10 +48,10 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
                 return;
 
             db.Ingredients.AddRange(
-                new Ingredient { Name = "Süt" },
+                new Ingredient { Name = "SÃ¼t" },
                 new Ingredient { Name = "Yumurta" },
                 new Ingredient { Name = "Un" },
-                new Ingredient { Name = "Fýstýk" },
+                new Ingredient { Name = "FÄ±stÄ±k" },
                 new Ingredient { Name = "Gluten" },
                 new Ingredient { Name = "Domates" },
                 new Ingredient { Name = "Tavuk" }

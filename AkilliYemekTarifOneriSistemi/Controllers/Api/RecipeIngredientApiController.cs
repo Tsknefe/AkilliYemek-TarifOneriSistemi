@@ -39,7 +39,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
                 return BadRequest(ModelState);
 
             if (dto.Quantity <= 0 || string.IsNullOrWhiteSpace(dto.Unit))
-                return BadRequest("Miktar ve birim geçerli olmalýdýr");
+                return BadRequest("Miktar ve birim geÃ§erli olmalÄ±dÄ±r");
 
             var created = await _service.AddAsync(dto.RecipeId, dto.IngredientId, dto.Quantity, dto.Unit);
 
@@ -51,13 +51,13 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         public async Task<ActionResult<RecipeIngredient>> Update(int id, [FromBody] RecipeIngredientUpdateDto dto)
         {
             if (id != dto.Id)
-                return BadRequest("Id uyuþmuyor");
+                return BadRequest("Id uyuÅŸmuyor");
 
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
             if (dto.Quantity <= 0 || string.IsNullOrWhiteSpace(dto.Unit))
-                return BadRequest("Miktar ve birim geçerli olmalýdýr");
+                return BadRequest("Miktar ve birim geÃ§erli olmalÄ±dÄ±r");
 
             var updated = await _service.UpdateAsync(dto.Id, dto.IngredientId, dto.Quantity, dto.Unit);
 

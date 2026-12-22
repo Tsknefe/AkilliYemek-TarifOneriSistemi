@@ -16,7 +16,7 @@
         <a class="btn btn-outline-secondary btn-sm ms-2"
            asp-controller="AdminRecipes"
            asp-action="Index">
-            ‹ Tariflere Dön
+            â€¹ Tariflere DÃ¶n
         </a>
     </div>
 }
@@ -41,7 +41,7 @@
             <div class="col-md-5">
                 <label class="form-label">Malzeme</label>
                 <select name="ingredientId" class="form-select" asp-items="ViewBag.Ingredients">
-                    <option value="">Seçiniz</option>
+                    <option value="">SeÃ§iniz</option>
                 </select>
             </div>
 
@@ -68,7 +68,7 @@
     <div class="card-body p-0">
         @if (Model == null || Model.Count == 0)
         {
-            <div class="p-3 text-muted">Henüz malzeme eklenmedi.</div>
+            <div class="p-3 text-muted">HenÃ¼z malzeme eklenmedi.</div>
         }
         else
         {
@@ -78,7 +78,7 @@
                         <th>Malzeme</th>
                         <th style="width:160px">Miktar</th>
                         <th style="width:140px">Birim</th>
-                        <th style="width:120px">Ýþlem</th>
+                        <th style="width:120px">Ä°ÅŸlem</th>
                     </tr>
                 </thead>
                 <tbody>

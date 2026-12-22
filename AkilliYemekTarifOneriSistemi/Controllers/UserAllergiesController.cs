@@ -64,7 +64,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             
             if (ingredientId == 0)
             {
-                ModelState.AddModelError("", "Lütfen bir malzeme seçin");
+                ModelState.AddModelError("", "LÃ¼tfen bir malzeme seÃ§in");
                 ViewBag.Ingredients = await _context.Ingredients.ToListAsync();
                 return View();
             }

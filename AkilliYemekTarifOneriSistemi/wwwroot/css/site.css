@@ -76,7 +76,7 @@ section {
 }
 
 /* =====================================================
-   SEARCH BAR (ARKA PLAN TAM TEMÝZ)
+   SEARCH BAR (ARKA PLAN TAM TEMÄ°Z)
 ===================================================== */
 .search-wrapper {
     max-width: 560px;
@@ -127,7 +127,7 @@ section {
     border-radius: 16px;
     overflow: hidden;
     background: #ffffff;
-    border: 1px solid rgba(0,0,0,0.08); /* ?? sýnýrlar net */
+    border: 1px solid rgba(0,0,0,0.08); /* ?? sÄ±nÄ±rlar net */
     transition: all 0.25s ease;
 }
 

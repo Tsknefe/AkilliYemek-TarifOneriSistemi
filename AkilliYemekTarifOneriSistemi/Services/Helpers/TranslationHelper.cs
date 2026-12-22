@@ -7,44 +7,44 @@ namespace AkilliYemekTarifOneriSistemi.Services.Helpers
         private static readonly Dictionary<string, string> Translations = new()
         {
             { "domates", "tomato" },
-            { "salatalık", "cucumber" },
-            { "soğan", "onion" },
-            { "sarımsak", "garlic" },
+            { "salatalÄ±k", "cucumber" },
+            { "soÄŸan", "onion" },
+            { "sarÄ±msak", "garlic" },
             { "patates", "potato" },
-            { "havuç", "carrot" },
+            { "havuÃ§", "carrot" },
             { "biber", "pepper" },
-            { "patlıcan", "eggplant" },
+            { "patlÄ±can", "eggplant" },
             { "kabak", "zucchini" },
-            { "ıspanak", "spinach" },
+            { "Ä±spanak", "spinach" },
 
             { "elma", "apple" },
             { "muz", "banana" },
             { "portakal", "orange" },
-            { "üzüm", "grape" },
-            { "çilek", "strawberry" },
+            { "Ã¼zÃ¼m", "grape" },
+            { "Ã§ilek", "strawberry" },
 
-            { "süt", "milk" },
-            { "yoğurt", "yogurt" },
+            { "sÃ¼t", "milk" },
+            { "yoÄŸurt", "yogurt" },
             { "peynir", "cheese" },
-            { "tereyağı", "butter" },
+            { "tereyaÄŸÄ±", "butter" },
 
             { "tavuk", "chicken" },
-            { "kıyma", "ground beef" },
-            { "balık", "fish" },
+            { "kÄ±yma", "ground beef" },
+            { "balÄ±k", "fish" },
             { "yumurta", "egg" },
 
-            { "pirinç", "rice" },
+            { "pirinÃ§", "rice" },
             { "un", "flour" },
             { "makarna", "pasta" },
             { "bulgur", "bulgur" },
 
-            { "zeytinyağı", "olive oil" },
-            { "ayçiçek yağı", "sunflower oil" },
+            { "zeytinyaÄŸÄ±", "olive oil" },
+            { "ayÃ§iÃ§ek yaÄŸÄ±", "sunflower oil" },
 
             { "tuz", "salt" },
             { "karabiber", "black pepper" },
 
-            { "şeker", "sugar" },
+            { "ÅŸeker", "sugar" },
             { "bal", "honey" }
         };
 

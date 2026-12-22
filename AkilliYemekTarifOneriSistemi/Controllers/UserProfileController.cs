@@ -106,7 +106,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Profiliniz baþarýyla güncellendi";
+            TempData["SuccessMessage"] = "Profiliniz baÅŸarÄ±yla gÃ¼ncellendi";
             return RedirectToAction(nameof(Index));
         }
 

@@ -43,7 +43,7 @@ namespace AkilliYemekTarifOneriSistemi.Areas.Identity.Pages.Account
             if (result.Succeeded)
                 return LocalRedirect("~/");
 
-            ModelState.AddModelError(string.Empty, "Giriş başarısız");
+            ModelState.AddModelError(string.Empty, "GiriÅŸ baÅŸarÄ±sÄ±z");
             return Page();
         }
     }

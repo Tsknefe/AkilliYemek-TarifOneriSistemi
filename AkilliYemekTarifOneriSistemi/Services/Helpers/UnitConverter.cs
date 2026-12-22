@@ -8,23 +8,23 @@ namespace AkilliYemekTarifOneriSistemi.Services.Helpers
         private static readonly Dictionary<string, double> DensityTable = new()
         {
             { "su", 1.0 },
-            { "süt", 1.03 },
-            { "zeytinyaðý", 0.91 },
-            { "ayçiçek yaðý", 0.92 },
-            { "tereyaðý", 0.95 },
+            { "sÃ¼t", 1.03 },
+            { "zeytinyaÄŸÄ±", 0.91 },
+            { "ayÃ§iÃ§ek yaÄŸÄ±", 0.92 },
+            { "tereyaÄŸÄ±", 0.95 },
             { "bal", 1.40 },
             { "un", 0.53 },
-            { "þeker", 0.85 }
+            { "ÅŸeker", 0.85 }
         };
 
         private static readonly Dictionary<string, double> PieceWeights = new()
         {
             { "yumurta", 55 },
             { "domates", 150 },
-            { "salatalýk", 120 },
+            { "salatalÄ±k", 120 },
             { "patates", 180 },
-            { "soðan", 110 },
-            { "havuç", 70 },
+            { "soÄŸan", 110 },
+            { "havuÃ§", 70 },
             { "elma", 130 },
             { "muz", 120 }
         };
@@ -49,19 +49,19 @@ namespace AkilliYemekTarifOneriSistemi.Services.Helpers
             if (unit is "l" or "litre")
                 return ConvertLiquidToGrams(quantity * 1000, ingredientName);
 
-            if (unit.Contains("su bardaðý"))
+            if (unit.Contains("su bardaÄŸÄ±"))
                 return ConvertLiquidToGrams(quantity * 200, ingredientName);
 
-            if (unit.Contains("çay bardaðý"))
+            if (unit.Contains("Ã§ay bardaÄŸÄ±"))
                 return ConvertLiquidToGrams(quantity * 125, ingredientName);
 
-            if (unit.Contains("yemek kaþýðý"))
+            if (unit.Contains("yemek kaÅŸÄ±ÄŸÄ±"))
                 return ConvertLiquidToGrams(quantity * 15, ingredientName);
 
-            if (unit.Contains("tatlý kaþýðý"))
+            if (unit.Contains("tatlÄ± kaÅŸÄ±ÄŸÄ±"))
                 return ConvertLiquidToGrams(quantity * 7, ingredientName);
 
-            if (unit.Contains("çay kaþýðý"))
+            if (unit.Contains("Ã§ay kaÅŸÄ±ÄŸÄ±"))
                 return ConvertLiquidToGrams(quantity * 5, ingredientName);
 
             if (unit == "adet")

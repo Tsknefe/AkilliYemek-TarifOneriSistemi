@@ -52,7 +52,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         public async Task<ActionResult<Recipe>> Update(int id, [FromBody] Recipe recipe)
         {
             if (id != recipe.Id)
-                return BadRequest("Id ile gövdedeki Id uyuþmuyor");
+                return BadRequest("Id ile gÃ¶vdedeki Id uyuÅŸmuyor");
 
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -82,7 +82,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
             var nf = await _nutritionService.SaveNutritionForRecipeAsync(id);
 
             if (nf == null)
-                return NotFound("Tarif bulunamadý veya hesaplama yapýlamadý");
+                return NotFound("Tarif bulunamadÄ± veya hesaplama yapÄ±lamadÄ±");
 
             return Ok(nf);
         }

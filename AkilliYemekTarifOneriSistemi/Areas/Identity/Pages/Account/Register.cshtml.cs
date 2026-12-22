@@ -40,7 +40,7 @@ namespace AkilliYemekTarifOneriSistemi.Areas.Identity.Pages.Account
 
             if (Input.Password != Input.ConfirmPassword)
             {
-                ModelState.AddModelError(string.Empty, "Þifreler uyuþmuyor");
+                ModelState.AddModelError(string.Empty, "Åžifreler uyuÅŸmuyor");
                 return Page();
             }
 

@@ -45,7 +45,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
         public async Task<ActionResult<Ingredient>> Update(int id, [FromBody] Ingredient ingredient)
         {
             if (id != ingredient.Id)
-                return BadRequest("Id uyuþmuyor");
+                return BadRequest("Id uyuÅŸmuyor");
 
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);

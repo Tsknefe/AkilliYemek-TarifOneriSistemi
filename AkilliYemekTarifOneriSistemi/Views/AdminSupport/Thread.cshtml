@@ -1,7 +1,7 @@
 @model List<AkilliYemekTarifOneriSistemi.Models.SupportMessage>
 
 @{
-    ViewData["Title"] = "Destek - Konuþma";
+    ViewData["Title"] = "Destek - KonuÅŸma";
     var userId = (string)ViewBag.UserId;
     var email = (string)ViewBag.UserEmail;
     var lastUtc = Model.LastOrDefault()?.CreatedAt.ToString("o") ?? "";
@@ -10,12 +10,12 @@
 <div class="container mt-4" style="max-width:1000px;">
     <div class="d-flex align-items-center justify-content-between mb-2">
         <div>
-            <h4 class="mb-0">Konuþma</h4>
+            <h4 class="mb-0">KonuÅŸma</h4>
             <div style="font-size:13px; opacity:.8;">
-                <strong>@email</strong> • <span>UserId: @userId</span>
+                <strong>@email</strong> â€¢ <span>UserId: @userId</span>
             </div>
         </div>
-        <a class="btn btn-outline-secondary" asp-action="Index">‹ Listeye Dön</a>
+        <a class="btn btn-outline-secondary" asp-action="Index">â€¹ Listeye DÃ¶n</a>
     </div>
 
     <div id="chatBox" class="border rounded p-3 mb-3" style="height:520px; overflow:auto; background:#fff;">
@@ -25,7 +25,7 @@
             <div class="d-flex mb-2 @(isAdmin ? "justify-content-end" : "justify-content-start")">
                 <div class="p-2 rounded" style="max-width:70%; @(isAdmin ? "background:#eaf7ea;" : "background:#f3f3f3;")">
                     <div style="font-size:12px; opacity:.7;">
-                        @(isAdmin ? "Admin" : "User") • @m.CreatedAt.ToLocalTime().ToString("HH:mm")
+                        @(isAdmin ? "Admin" : "User") â€¢ @m.CreatedAt.ToLocalTime().ToString("HH:mm")
                     </div>
                     <div>@m.Message</div>
                 </div>
@@ -36,8 +36,8 @@
     <form asp-action="Send" method="post" class="d-flex gap-2">
         @Html.AntiForgeryToken()
         <input type="hidden" name="userId" value="@userId" />
-        <input name="message" class="form-control" placeholder="Yanýt yaz..." autocomplete="off" />
-        <button class="btn btn-success" type="submit">Gönder</button>
+        <input name="message" class="form-control" placeholder="YanÄ±t yaz..." autocomplete="off" />
+        <button class="btn btn-success" type="submit">GÃ¶nder</button>
     </form>
 </div>
 
@@ -71,7 +71,7 @@
                     const meta = document.createElement("div");
                     meta.style.fontSize = "12px";
                     meta.style.opacity = ".7";
-                    meta.textContent = (isAdmin ? "Admin" : "User") + " • " + new Date(m.createdAtUtc).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                    meta.textContent = (isAdmin ? "Admin" : "User") + " â€¢ " + new Date(m.createdAtUtc).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 
                     const msg = document.createElement("div");
                     msg.textContent = m.message;

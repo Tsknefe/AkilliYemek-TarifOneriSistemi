@@ -15,7 +15,7 @@
             <div class="d-flex mb-2 @(isUser ? "justify-content-end" : "justify-content-start")">
                 <div class="p-2 rounded" style="max-width:70%; @(isUser ? "background:#e7f1ff;" : "background:#f3f3f3;")">
                     <div style="font-size:12px; opacity:.7;">
-                        @(isUser ? "Sen" : "Admin") • @m.CreatedAt.ToLocalTime().ToString("HH:mm")
+                        @(isUser ? "Sen" : "Admin") â€¢ @m.CreatedAt.ToLocalTime().ToString("HH:mm")
                     </div>
                     <div>@m.Message</div>
                 </div>
@@ -26,7 +26,7 @@
     <form asp-action="Send" method="post" class="d-flex gap-2">
         @Html.AntiForgeryToken()
         <input name="message" class="form-control" placeholder="Mesaj yaz..." autocomplete="off" />
-        <button class="btn btn-primary" type="submit">Gönder</button>
+        <button class="btn btn-primary" type="submit">GÃ¶nder</button>
     </form>
 </div>
 
@@ -59,7 +59,7 @@
                     const meta = document.createElement("div");
                     meta.style.fontSize = "12px";
                     meta.style.opacity = ".7";
-                    meta.textContent = (isUser ? "Sen" : "Admin") + " • " + new Date(m.createdAtUtc).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                    meta.textContent = (isUser ? "Sen" : "Admin") + " â€¢ " + new Date(m.createdAtUtc).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 
                     const msg = document.createElement("div");
                     msg.textContent = m.message;

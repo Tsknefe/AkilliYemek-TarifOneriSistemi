@@ -26,7 +26,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> Index(int recipeId)
         {
-            if (recipeId <= 0) return BadRequest("recipeId geçersiz.");
+            if (recipeId <= 0) return BadRequest("recipeId geÃ§ersiz.");
 
             var recipe = await _recipeService.GetByIdAsync(recipeId);
             if (recipe == null) return NotFound();
@@ -48,20 +48,20 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(int recipeId, int ingredientId, double amount, string unit)
         {
-            if (recipeId <= 0) return BadRequest("recipeId geçersiz.");
+            if (recipeId <= 0) return BadRequest("recipeId geÃ§ersiz.");
             if (ingredientId <= 0)
             {
-                TempData["ErrorMessage"] = "Lütfen bir malzeme seçin.";
+                TempData["ErrorMessage"] = "LÃ¼tfen bir malzeme seÃ§in.";
                 return RedirectToAction(nameof(Index), new { recipeId });
             }
             if (amount <= 0)
             {
-                TempData["ErrorMessage"] = "Miktar 0'dan büyük olmalý.";
+                TempData["ErrorMessage"] = "Miktar 0'dan bÃ¼yÃ¼k olmalÄ±.";
                 return RedirectToAction(nameof(Index), new { recipeId });
             }
             if (string.IsNullOrWhiteSpace(unit))
             {
-                TempData["ErrorMessage"] = "Birim boþ olamaz.";
+                TempData["ErrorMessage"] = "Birim boÅŸ olamaz.";
                 return RedirectToAction(nameof(Index), new { recipeId });
             }
 
@@ -75,7 +75,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Remove(int id, int recipeId)
         {
-            if (recipeId <= 0) return BadRequest("recipeId geçersiz.");
+            if (recipeId <= 0) return BadRequest("recipeId geÃ§ersiz.");
 
             await _recipeIngredientService.DeleteAsync(id);
 

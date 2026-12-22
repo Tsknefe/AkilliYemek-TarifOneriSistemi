@@ -4,7 +4,7 @@
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
 }
 
-<h2> Malzeme Düzenle</h2>
+<h2> Malzeme DÃ¼zenle</h2>
 
 <form asp-action="Edit" method="post">
     <input type="hidden" asp-for="Id" />
@@ -16,12 +16,12 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Ýngilizce Ad</label>
+        <label class="form-label">Ä°ngilizce Ad</label>
         <input asp-for="EnglishName" class="form-control" />
     </div>
 
-    <button type="submit" class="btn btn-primary">Güncelle</button>
-    <a asp-action="Index" class="btn btn-secondary">Ýptal</a>
+    <button type="submit" class="btn btn-primary">GÃ¼ncelle</button>
+    <a asp-action="Index" class="btn btn-secondary">Ä°ptal</a>
 </form>
 
 @section Scripts {
