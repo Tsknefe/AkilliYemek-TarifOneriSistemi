@@ -19,9 +19,6 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             _hal = hal;
         }
 
-        /// Market Fiyatı (TÜBİTAK) arama sayfası. Kullanım koşulları verinin kopyalanmasını yasakladığı için yalnızca bağlantı verilir.
-        public static string CompareUrl(string ingredient) => "https://marketfiyati.org.tr/ara?q=" + Uri.EscapeDataString(ingredient);
-
         public async Task<List<Offer>> GetOffersAsync(IReadOnlyCollection<int> ingredientIds)
         {
             var since = DateTime.UtcNow.AddDays(-FreshDays);
@@ -63,7 +60,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             var text = byWeight ? "kg" : $"{amount.ToString("0.##", CultureInfo.GetCultureInfo("tr-TR"))} {unit}";
             var grams = byWeight ? 1000
                 : unit == "adet" && ingredient.PieceGrams > 0 ? amount * ingredient.PieceGrams.Value
-                : unit is "g" or "kg" or "ml" or "l" or "adet" ? UnitConverter.ToGrams(amount, unit, ingredient.CatalogHead()) ?? 0 : 0;
+                : unit is "g" or "kg" or "ml" or "l" or "adet" or "demet" ? UnitConverter.ToGrams(amount, unit, ingredient.CatalogHead()) ?? 0 : 0;
             if (grams is < 1 or > 50_000) return "Paket miktarını kontrol et.";
 
             // Yanlış yazılan fiyat bütün karşılaştırmayı bozar: bilinenden 6 kat sapan giriş kabul edilmez.
@@ -88,6 +85,18 @@ namespace AkilliYemekTarifOneriSistemi.Services.Implementations
             var since = DateTime.UtcNow.AddDays(-FreshDays);
             return _context.MarketPrices.AsNoTracking().Include(p => p.Ingredient)
                 .Where(p => p.IngredientId == ingredientId && p.SeenAt >= since).OrderByDescending(p => p.SeenAt).ToListAsync();
+        }
+
+        /// Marketlerin genel ucuzluğu: en az iki markette fiyatı olan ürünlerde o marketin en ucuza göre ortalama farkı.
+        public static List<MarketRank> Rank(IEnumerable<Offer> offers)
+        {
+            var list = offers.ToList();
+            var ratios = list.GroupBy(o => o.IngredientId).Where(g => g.Select(o => o.Market).Distinct().Count() > 1)
+                .SelectMany(g => { var min = g.Min(o => o.PerKg); return g.Select(o => (o.Market, Ratio: (double)(o.PerKg / min), Best: o.PerKg == min)); })
+                .ToLookup(x => x.Market);
+            return list.GroupBy(o => o.Market).Select(g => new MarketRank(g.Key, g.Count(), ratios[g.Key].Count(), ratios[g.Key].Count(x => x.Best),
+                    ratios[g.Key].Any() ? ratios[g.Key].Average(x => x.Ratio) - 1 : null))
+                .OrderBy(m => m.Extra ?? double.MaxValue).ThenByDescending(m => m.Items).ToList();
         }
 
         public async Task<Dictionary<int, double>> PerKgAsync(IReadOnlyCollection<Ingredient> ingredients)

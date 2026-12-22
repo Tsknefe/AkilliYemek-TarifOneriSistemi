@@ -1,0 +1,45 @@
+@model List<MarketPrice>
+@{
+    var i = (Ingredient)ViewBag.Ingredient;
+    var need = ViewBag.Need as ShoppingListItem;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var today = DateTime.UtcNow.Date;
+    var head = i.CatalogHead();
+    var (amount, unit) = PackSizes.For(head);
+    string Ago(DateTime d) => (today - d.Date).Days switch { <= 0 => "bugün", 1 => "dün", var n => $"{n} gün önce" };
+    var rows = Model.GroupBy(p => p.Market).Select(g => g.MaxBy(p => p.SeenAt)!)
+        .Select(p => (Row: p, Offer: new Offer(p.IngredientId, p.Market, p.Price, p.PackGrams, p.ByWeight, p.SeenAt)))
+        .Select(x => (x.Row, x.Offer, Pay: need == null ? x.Offer.PerKg : x.Offer.CostOf(need.TotalGrams).Cost)).OrderBy(x => x.Pay).ToList();
+    var max = rows.Count > 0 ? rows.Max(x => x.Pay) : 1;
+}
+<div class="stack" style="gap:1.25rem">
+    <h2>@i.Name fiyatı</h2>
+    @if (rows.Count > 0)
+    {
+        <p class="muted">@(need != null ? $"Listendeki {need.DisplayText} için kasada ödeyeceğin tutar" : "Birim fiyata göre sıralı")</p>
+        <ul class="kiyas num">
+            @foreach (var x in rows)
+            {
+                var per = PackSizes.PerUnit(head, (double)x.Offer.PerKg);
+                <li class="@(x == rows[0] ? "ucuz" : "")">
+                    <strong>@x.Row.Market</strong>
+                    <b>@(need != null ? x.Pay.ToString("N2", tr) + " ₺" : $"{per.Price.ToString("N2", tr)} ₺/{per.Unit}")</b>
+                    <span class="cubuk"><i style="width:@((x.Pay / max * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                    <small>@x.Row.Price.ToString("N2", tr) ₺ / @x.Row.PackText, @Ago(x.Row.SeenAt)</small>
+                    @if (x.Row.UserId == (string)ViewBag.UserId) { <form asp-action="Remove" asp-controller="Prices" asp-route-id="@x.Row.Id" asp-route-planId="@ViewBag.PlanId" method="post"><button class="link">Sil</button></form> }
+                </li>
+            }
+        </ul>
+    }
+    else { <p>Bu malzemenin fiyatını henüz kimse girmemiş.</p> }
+    <form asp-action="Add" asp-controller="Prices" asp-route-planId="@ViewBag.PlanId" asp-route-ingredientId="@i.Id" method="post" class="stack" style="gap:1rem">
+        <div class="fields" style="grid-template-columns:1fr 1fr;gap:.9rem">
+            <div><label for="f-market">Market</label><select id="f-market" name="market" required><option value="">Seç</option>@foreach (var m in Baskets.Markets) { <option>@m</option> }</select></div>
+            <div><label for="f-fiyat">Fiyat (₺)</label><input id="f-fiyat" name="price" inputmode="decimal" required autocomplete="off" /></div>
+            <div><label for="f-birim">Satış şekli</label><select id="f-birim" name="unit" data-birim-sec>@foreach (var u in PackSizes.Units) { <option value="@u.Unit" selected="@(u.Unit == unit)">@u.Label</option> }</select></div>
+            <div data-miktar-kutu hidden="@(unit == "tarti")"><label for="f-miktar">Paketteki miktar</label><input id="f-miktar" name="amount" inputmode="decimal" value="@amount.ToString("0.##", tr)" autocomplete="off" /></div>
+        </div>
+        <button class="btn">Fiyatı kaydet</button>
+        <p class="hint">Fiyatı diğer kullanıcılar da görür, adın görünmez. 30 gün sonra listeden düşer.</p>
+    </form>
+</div>

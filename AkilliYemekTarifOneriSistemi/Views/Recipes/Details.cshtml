@@ -65,8 +65,12 @@
         </div>
         <div class="stack" style="gap:1.25rem">
             <h2 style="min-height:50px;display:flex;align-items:center">Hazırlanışı</h2>
-            @if (r.Steps().Any()) { <ol class="steps">@foreach (var s in r.Steps()) { <li><label><input type="checkbox" /><span>@s</span></label></li> }</ol> }
+            @if (r.Steps().Any()) { <ol class="steps">@foreach (var s in r.Steps()) { var (title, text) = Recipe.SplitStep(s); <li><label><input type="checkbox" /><span>@if (title != null) { <b>@title</b> }<span>@text</span></span></label></li> }</ol> }
             else { <p>Hazırlanış adımları henüz girilmemiş.</p> }
+            @if (r.Tips().Any())
+            {
+                <aside class="ipucu"><h3>Püf noktaları</h3><ul>@foreach (var t in r.Tips()) { <li>@t</li> }</ul></aside>
+            }
             @if (n != null)
             {
                 <section class="stack" style="gap:1.25rem;margin-top:2rem">

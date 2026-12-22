@@ -59,7 +59,19 @@ namespace AkilliYemekTarifOneriSistemi.Models
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Contains(tag, StringComparer.OrdinalIgnoreCase);
 
-        public IEnumerable<string> Steps() => (Instructions ?? "")
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        public const string TipPrefix = "İpucu: ";
+
+        private string[] Lines() => (Instructions ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        public IEnumerable<string> Steps() => Lines().Where(l => !l.StartsWith(TipPrefix, StringComparison.Ordinal));
+
+        public IEnumerable<string> Tips() => Lines().Where(l => l.StartsWith(TipPrefix, StringComparison.Ordinal)).Select(l => l[TipPrefix.Length..]);
+
+        /// "Soğanı kavur: Orta ateşte..." satırını başlık ve açıklamaya ayırır.
+        public static (string? Title, string Text) SplitStep(string step)
+        {
+            var colon = step.IndexOf(": ", StringComparison.Ordinal);
+            return colon is >= 3 and <= 45 && step.AsSpan(0, colon).IndexOfAny(".!?,") < 0 ? (step[..colon], step[(colon + 2)..]) : (null, step);
+        }
     }
 }

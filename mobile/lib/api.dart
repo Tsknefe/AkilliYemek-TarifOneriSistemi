@@ -123,6 +123,22 @@ class Api {
   Future<List<ShoppingItem>> shopping(int planId) async =>
       _items(await _call('GET', '/api/v1/plans/$planId/shopping'), ShoppingItem.fromJson);
 
+  Future<List<String>> markets() async => (await _call('GET', '/api/v1/prices/markets') as List).cast<String>();
+
+  Future<void> addPrice({
+    required int ingredientId,
+    required String market,
+    required double price,
+    required double amount,
+    required String unit,
+  }) => _call('POST', '/api/v1/prices', {
+    'ingredientId': ingredientId,
+    'market': market,
+    'price': price,
+    'amount': amount,
+    'unit': unit,
+  });
+
   Future<ProfileInfo> profile() async => ProfileInfo.fromJson(await _call('GET', '/api/v1/profile') as Json);
 
   Future<ProfileInfo> saveProfile(Profile p) async =>

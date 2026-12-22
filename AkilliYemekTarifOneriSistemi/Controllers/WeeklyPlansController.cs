@@ -132,33 +132,6 @@ namespace AkilliYemekTarifOneriSistemi.Controllers
             return View(items);
         }
 
-        public async Task<IActionResult> Prices(int ingredientId, int planId)
-        {
-            var ingredient = await _context.Ingredients.AsNoTracking().FirstOrDefaultAsync(i => i.Id == ingredientId);
-            if (ingredient == null) return NotFound();
-            ViewBag.PlanId = planId;
-            ViewBag.Ingredient = ingredient;
-            ViewBag.UserId = UserId;
-            return PartialView("_Prices", await _prices.HistoryAsync(ingredientId));
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> AddPrice(int planId, int ingredientId, string? market, string? price, string? amount, string? unit)
-        {
-            UnitConverter.TryParseQuantity(price, out var lira);
-            UnitConverter.TryParseQuantity(amount, out var quantity);
-            var error = await _prices.AddAsync(UserId, ingredientId, market, (decimal)Math.Min(lira, 1_000_000), quantity, unit);
-            if (error != null) TempData["ErrorMessage"] = "Fiyat kaydedilmedi. " + error;
-            return RedirectToAction(nameof(ShoppingList), new { id = planId });
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> RemovePrice(int id, int planId)
-        {
-            await _prices.RemoveAsync(UserId, id);
-            return RedirectToAction(nameof(ShoppingList), new { id = planId });
-        }
-
         public async Task<IActionResult> ExportCSV(int id)
         {
             var plan = await _plans.GetAsync(UserId, id);

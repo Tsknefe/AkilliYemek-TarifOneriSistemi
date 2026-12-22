@@ -62,6 +62,9 @@ namespace AkilliYemekTarifOneriSistemi.Services.Interfaces
         Task<Dictionary<int, double>> PerKgAsync(IReadOnlyCollection<Ingredient> ingredients);
     }
 
+    /// Extra: ortak ürünlerde en ucuza göre ortalama fark (0,08 = yüzde 8 pahalı). Karşılaştırılacak ürün yoksa boş.
+    public sealed record MarketRank(string Market, int Items, int Compared, int Cheapest, double? Extra);
+
     public sealed record ShoppingPrices(
         ILookup<int, Offer> Offers, HalBulletin Hal, Basket? Single, Basket? Pair, decimal PairSaving, int Needed);
 

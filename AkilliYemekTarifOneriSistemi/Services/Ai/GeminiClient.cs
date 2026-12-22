@@ -6,10 +6,12 @@ using Microsoft.Extensions.Options;
 
 namespace AkilliYemekTarifOneriSistemi.Services.Ai
 {
+    public sealed record LlmImage(string MimeType, byte[] Bytes);
+
     public interface ILlmClient
     {
         bool IsConfigured { get; }
-        Task<T?> GenerateAsync<T>(string instruction, string input, JsonNode schema, CancellationToken ct = default) where T : class;
+        Task<T?> GenerateAsync<T>(string instruction, string input, JsonNode schema, CancellationToken ct = default, LlmImage? image = null) where T : class;
     }
 
     public class GeminiOptions
@@ -37,19 +39,19 @@ namespace AkilliYemekTarifOneriSistemi.Services.Ai
 
         public bool IsConfigured => !string.IsNullOrWhiteSpace(_options.ApiKey);
 
-        public async Task<T?> GenerateAsync<T>(string instruction, string input, JsonNode schema, CancellationToken ct = default)
+        public async Task<T?> GenerateAsync<T>(string instruction, string input, JsonNode schema, CancellationToken ct = default, LlmImage? image = null)
             where T : class
         {
             if (!IsConfigured) return null;
 
             try
             {
-                using var structured = await SendAsync(instruction, input, schema, structured: true, ct);
+                using var structured = await SendAsync(instruction, input, schema, structured: true, image, ct);
                 if (structured.IsSuccessStatusCode) return await ReadAsync<T>(structured, ct);
 
                 if (structured.StatusCode == HttpStatusCode.BadRequest)
                 {
-                    using var plain = await SendAsync(instruction, input, schema, structured: false, ct);
+                    using var plain = await SendAsync(instruction, input, schema, structured: false, image, ct);
                     if (plain.IsSuccessStatusCode) return await ReadAsync<T>(plain, ct);
                     _logger.LogWarning("Gemini isteği reddedildi: {Status}", (int)plain.StatusCode);
                     return null;
@@ -66,11 +68,15 @@ namespace AkilliYemekTarifOneriSistemi.Services.Ai
         }
 
         private Task<HttpResponseMessage> SendAsync(
-            string instruction, string input, JsonNode schema, bool structured, CancellationToken ct)
+            string instruction, string input, JsonNode schema, bool structured, LlmImage? image, CancellationToken ct)
         {
             var system = structured
                 ? instruction
                 : instruction + "\nYalnızca şu JSON şemasına uyan JSON döndür, başka metin yazma:\n" + schema.ToJsonString();
+
+            var parts = new JsonArray(new JsonObject { ["text"] = input });
+            if (image != null)
+                parts.Add(new JsonObject { ["inlineData"] = new JsonObject { ["mimeType"] = image.MimeType, ["data"] = Convert.ToBase64String(image.Bytes) } });
 
             var body = new JsonObject
             {
@@ -78,7 +84,7 @@ namespace AkilliYemekTarifOneriSistemi.Services.Ai
                 ["contents"] = new JsonArray(new JsonObject
                 {
                     ["role"] = "user",
-                    ["parts"] = new JsonArray(new JsonObject { ["text"] = input })
+                    ["parts"] = parts
                 })
             };
             if (structured)

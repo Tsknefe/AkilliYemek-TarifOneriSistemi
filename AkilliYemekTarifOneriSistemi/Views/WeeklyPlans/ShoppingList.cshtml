@@ -6,9 +6,7 @@
     var tr = new System.Globalization.CultureInfo("tr-TR");
     string Lira(decimal v) => v.ToString(v < 100 ? "N2" : "N0", tr) + " ₺";
     var known = prices.Offers.Count;
-    string HalText(CatalogItem item, double perKg, string unit) => unit == "demet" ? $"Halde demeti {(perKg * 0.06).ToString("N0", tr)} ₺"
-        : item.Name is "Marul" or "Avokado" ? $"Halde tanesi {(perKg * item.PieceGrams!.Value / 1000).ToString("N0", tr)} ₺"
-        : $"Halde {perKg.ToString("N0", tr)} ₺/kg";
+    string HalText(CatalogItem item, double perKg) { var (v, unit) = PackSizes.PerUnit(item, perKg); return $"Halde {v.ToString("N0", tr)} ₺/{unit}"; }
 }
 <div class="stack" style="gap:1.75rem">
     <div class="row between">
@@ -33,10 +31,12 @@
                     <span class="num">@(two.Lines.Count > one.Lines.Count ? $"{two.Lines.Count} malzemenin fiyatı var" : prices.PairSaving > 0 ? $"{Lira(prices.PairSaving)} daha az ödersin" : "Aynı tutar")</span></div>
             }
             <p class="num">Hesap, fiyatı bilinen <strong>@known / @prices.Needed</strong> malzemeyi kapsıyor. Fiyat ekledikçe netleşir.</p>
+            <a class="btn noprint" asp-controller="Prices" asp-action="Entry" asp-route-planId="@plan.Id">Fiyatları gir</a>
         }
         else
         {
-            <div><h2>En ucuz market hangisi?</h2><p>Bir malzemenin yanındaki <strong>Fiyat</strong> düğmesine bas, marketleri karşılaştır ve gördüğün fiyatı ekle. Porsiyon en ucuz marketi ve iki markete bölünce ne kazanacağını hesaplar.</p></div>
+            <div><h2>En ucuz market hangisi?</h2><p>Son alışveriş fişindeki fiyatları gir. Porsiyon bu listeyi hangi markette en ucuza alacağını ve iki markete bölünce ne kazanacağını hesaplar.</p></div>
+            <a class="btn noprint" asp-controller="Prices" asp-action="Entry" asp-route-planId="@plan.Id">Fiyatları gir</a>
         }
     </section>
     <div class="ilerleme noprint" data-ilerleme role="status"><span class="num"></span><div class="bar"><i style="width:0"></i></div></div>
@@ -53,9 +53,9 @@
                         <label title="@string.Join(", ", i.UsedInRecipes)"><input type="checkbox" value="@i.IngredientId" /><img src="/gorsel/malzeme/@(Sprites.Key(head, i.Aisle)).svg" alt="" />
                             <span class="ad"><span>@i.IngredientName</span>
                                 @if (best.Market != null) { <small class="ucuz num">En ucuz @best.Market, @Lira(best.Cost)</small> }
-                                else if (head != null && prices.Hal.PerKg.TryGetValue(head.Name, out var hal)) { <small class="num">@HalText(head, hal, i.DisplayUnit)</small> }</span>
+                                else if (head != null && prices.Hal.PerKg.TryGetValue(head.Name, out var hal)) { <small class="num">@HalText(head, hal)</small> }</span>
                             <strong class="num">@i.DisplayText</strong></label>
-                        <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Prices", new { ingredientId = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button>
+                        <button type="button" class="btn small alt noprint" data-pencere="@Url.Action("Item", "Prices", new { id = i.IngredientId, planId = plan.Id })" aria-label="@i.IngredientName fiyatı">Fiyat</button>
                     </div>
                 }
             </section>

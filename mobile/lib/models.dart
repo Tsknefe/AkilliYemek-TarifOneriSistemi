@@ -72,6 +72,7 @@ class RecipeDetail {
     : recipe = RecipeCard.fromJson(j['recipe'] as Json),
       ingredients = _list(j['ingredients'], RecipeIngredient.fromJson),
       steps = _strings(j['steps']),
+      tips = _strings(j['tips']),
       nutrition = j['perServing'] == null ? null : Nutrition.fromJson(j['perServing'] as Json),
       allergens = _strings(j['allergens']),
       allergensComplete = j['allergensComplete'] as bool,
@@ -82,6 +83,7 @@ class RecipeDetail {
   final RecipeCard recipe;
   final List<RecipeIngredient> ingredients;
   final List<String> steps;
+  final List<String> tips;
   final Nutrition? nutrition;
   final List<String> allergens;
   final bool allergensComplete;
@@ -216,14 +218,27 @@ class ShoppingItem {
       aisle = j['aisle'] as String,
       amount = j['amount'] as String,
       bestPrice = j['bestPrice'] as String?,
-      compareUrl = j['compareUrl'] as String?;
+      offers = _list(j['offers'], Offer.fromJson),
+      packAmount = (j['packAmount'] as num).toDouble(),
+      packUnit = j['packUnit'] as String;
 
   final int ingredientId;
   final String name;
   final String aisle;
   final String amount;
   final String? bestPrice;
-  final String? compareUrl;
+  final List<Offer> offers;
+  final double packAmount;
+  final String packUnit;
+}
+
+class Offer {
+  Offer.fromJson(Json j)
+    : market = j['market'] as String,
+      cost = (j['cost'] as num).toDouble();
+
+  final String market;
+  final double cost;
 }
 
 class Option {

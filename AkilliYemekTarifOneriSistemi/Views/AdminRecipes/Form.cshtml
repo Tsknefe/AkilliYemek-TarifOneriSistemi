@@ -15,7 +15,7 @@
     </div>
     <div><span class="label">Öğünler</span><div class="picks">
         @foreach (var m in Meals.All) { <label class="pick"><input type="checkbox" name="MealTags" value="@Meals.Tag(m)" checked="@Model.MealTags.Contains(Meals.Tag(m))" /><span>@m</span></label> }</div></div>
-    <div><label asp-for="Instructions">Hazırlanışı</label><textarea asp-for="Instructions" rows="8"></textarea><span class="hint">Her satır ayrı bir adım olur.</span> <span asp-validation-for="Instructions"></span></div>
+    <div><label asp-for="Instructions">Hazırlanışı</label><textarea asp-for="Instructions" rows="14"></textarea><span class="hint">Her satır ayrı bir adım olur. Adıma başlık vermek için "Soğanı kavur: Orta ateşte 5 dakika..." gibi yaz. "İpucu:" ile başlayan satırlar püf noktası olarak görünür.</span> <span asp-validation-for="Instructions"></span></div>
     <div><label for="imageFile">Fotoğraf</label><input id="imageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><span class="hint">En fazla 5 MB. Boş bırakırsan mevcut fotoğraf kalır.</span> @Html.ValidationMessage("imageFile")</div>
     <div class="row"><button class="btn">@(isNew ? "Tarifi ekle" : "Tarifi kaydet")</button><a asp-action="Index">Vazgeç</a></div>
 </form>

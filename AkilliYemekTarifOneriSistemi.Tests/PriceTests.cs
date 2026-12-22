@@ -145,8 +145,9 @@ public class NutritionTests
     [Fact]
     public void Fotograf_kunyeleri_eksiksiz()
     {
-        Assert.Equal(25, RecipePhotos.All.Count);
-        Assert.Equal(25, RecipePhotos.All.Select(p => p.Path).Distinct().Count());
+        Assert.Equal(65, RecipePhotos.All.Count);
+        Assert.Equal(65, RecipePhotos.All.Select(p => p.Path).Distinct().Count());
+        Assert.Equal(DemoRecipes.All.Select(r => r.Title).Order(), RecipePhotos.All.Select(p => p.Recipe).Order());
         Assert.All(RecipePhotos.All, p => Assert.True(p.Author.Length > 1 && p.License.StartsWith("CC") && p.LicenseUrl.StartsWith("https://creativecommons.org/")));
         var menemen = RecipePhotos.All.First(p => p.Recipe == "Menemen");
         Assert.Equal("wikipedia/commons/thumb/d/dd/Menemen_in_a_sahan.jpg/960px-Menemen_in_a_sahan.jpg", menemen.DownloadPath);

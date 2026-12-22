@@ -120,7 +120,7 @@ namespace AkilliYemekTarifOneriSistemi.Art
         {
             ["Domates"] = "domates", ["Domates püresi"] = "domates", ["Cherry domates"] = "kiraz", ["Salatalık"] = "salatalik", ["Soğan"] = "sogan",
             ["Taze soğan"] = "tazesogan", ["Pırasa"] = "tazesogan", ["Sarımsak"] = "sarimsak", ["Patates"] = "patates", ["Tatlı patates"] = "patates",
-            ["Havuç"] = "havuc", ["Biber"] = "biber", ["Dolmalık biber"] = "biber", ["Kapya biber"] = "kapya", ["Patlıcan"] = "patlican", ["Kabak"] = "kabak",
+            ["Havuç"] = "havuc", ["Balkabağı"] = "havuc", ["Biber"] = "biber", ["Dolmalık biber"] = "biber", ["Kapya biber"] = "kapya", ["Patlıcan"] = "patlican", ["Kabak"] = "kabak",
             ["Ispanak"] = "ispanak", ["Pazı"] = "ispanak", ["Semizotu"] = "maydanoz", ["Roka"] = "maydanoz", ["Asma yaprağı"] = "ispanak", ["Marul"] = "marul",
             ["Lahana"] = "marul", ["Maydanoz"] = "maydanoz", ["Taze nane"] = "ispanak", ["Dereotu"] = "dereotu", ["Brokoli"] = "brokoli", ["Karnabahar"] = "brokoli",
             ["Enginar"] = "enginar", ["Bezelye"] = "bezelye", ["Taze fasulye"] = "tazesogan", ["Mantar"] = "mantar", ["Mısır"] = "misir", ["Zeytin"] = "zeytin",

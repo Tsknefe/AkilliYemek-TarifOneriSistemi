@@ -64,7 +64,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
                 ApiMap.Card(r), r.Difficulty, r.Category?.Name,
                 r.RecipeIngredients.Select(ri => new RecipeIngredientDto(ri.IngredientId, ri.Ingredient.Name, (double)ri.Amount,
                     ri.Unit ?? "", FoodLabels.Describe(ri.Ingredient.Allergens).ToList())).ToList(),
-                r.Steps().ToList(), ApiMap.Nutrition(r),
+                r.Steps().ToList(), r.Tips().ToList(), ApiMap.Nutrition(r),
                 FoodLabels.Describe(allergens).ToList(),
                 r.RecipeIngredients.Count > 0 && r.RecipeIngredients.All(ri => ri.Ingredient.IsClassified),
                 await _context.FavoriteRecipes.AnyAsync(f => f.UserId == UserId && f.RecipeId == id),

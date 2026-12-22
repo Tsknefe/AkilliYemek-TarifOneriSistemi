@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -31,11 +31,14 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     ApiScope.of(context).tokens.write('alisveris-${widget.planId}', _done.isEmpty ? null : _done.join(','));
   }
 
-  Future<void> _compare(String url) async {
-    final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tarayıcı açılamadı.')));
-    }
+  Future<void> _prices(ShoppingItem item, Future<void> Function() reload) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PriceSheet(item: item),
+    );
+    if (saved ?? false) await reload();
   }
 
   @override
@@ -94,12 +97,11 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(i.amount, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                          if (i.compareUrl != null)
-                            IconButton(
-                              tooltip: '${i.name} fiyatını marketlerde karşılaştır',
-                              icon: const Icon(Icons.storefront_outlined),
-                              onPressed: () => _compare(i.compareUrl!),
-                            ),
+                          IconButton(
+                            tooltip: '${i.name} fiyatları',
+                            icon: const Icon(Icons.storefront_outlined),
+                            onPressed: () => _prices(i, reload),
+                          ),
                         ],
                       ),
                     ),
@@ -110,6 +112,147 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PriceSheet extends StatefulWidget {
+  const _PriceSheet({required this.item});
+  final ShoppingItem item;
+
+  @override
+  State<_PriceSheet> createState() => _PriceSheetState();
+}
+
+class _PriceSheetState extends State<_PriceSheet> {
+  static const _units = {
+    'tarti': 'kg fiyatı (tartıyla)',
+    'g': 'gram, paket',
+    'kg': 'kilogram, paket',
+    'ml': 'mililitre, şişe',
+    'l': 'litre, şişe',
+    'adet': 'adet',
+    'demet': 'demet',
+  };
+
+  final _price = TextEditingController();
+  late final _amount = TextEditingController(text: formatNumber(widget.item.packAmount));
+  late String _unit = widget.item.packUnit;
+  String? _market;
+  String? _error;
+  bool _busy = false;
+  Future<List<String>>? _markets;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _markets ??= ApiScope.of(context).markets();
+  }
+
+  @override
+  void dispose() {
+    _price.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  double _number(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
+
+  Future<void> _save() async {
+    if (_market == null || _number(_price) <= 0) {
+      setState(() => _error = 'Marketi seç ve fiyatı yaz.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ApiScope.of(context).addPrice(
+        ingredientId: widget.item.ingredientId,
+        market: _market!,
+        price: _number(_price),
+        amount: _number(_amount),
+        unit: _unit,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final offers = widget.item.offers;
+    final top = offers.isEmpty ? 1.0 : offers.last.cost;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${widget.item.name} fiyatı', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(offers.isEmpty ? 'Henüz fiyat girilmemiş.' : '${widget.item.amount} için kasada ödeyeceğin tutar'),
+          const SizedBox(height: 12),
+          for (final (n, o) in offers.indexed) ...[
+            Row(
+              children: [
+                Expanded(child: Text(o.market, style: const TextStyle(fontWeight: FontWeight.w700))),
+                Text('${o.cost.toStringAsFixed(2).replaceAll('.', ',')} ₺', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(
+              value: top <= 0 ? 0 : o.cost / top,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(9),
+              color: n == 0 ? Renk.tursu : Renk.soluk,
+            ),
+            const SizedBox(height: 12),
+          ],
+          FutureBuilder<List<String>>(
+            future: _markets,
+            builder: (_, s) => DropdownButtonFormField<String>(
+              initialValue: _market,
+              decoration: InputDecoration(labelText: 'Market', errorText: s.hasError ? 'Marketler alınamadı.' : null),
+              items: [for (final m in s.data ?? const <String>[]) DropdownMenuItem(value: m, child: Text(m))],
+              onChanged: (v) => setState(() => _market = v),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _price,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Fiyat (₺)'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _unit,
+            decoration: const InputDecoration(labelText: 'Satış şekli'),
+            items: [for (final u in _units.entries) DropdownMenuItem(value: u.key, child: Text(u.value))],
+            onChanged: (v) => setState(() => _unit = v ?? _unit),
+          ),
+          if (_unit != 'tarti') ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Paketteki miktar'),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Kaydediliyor' : 'Fiyatı kaydet')),
+        ],
       ),
     );
   }

@@ -1,0 +1,64 @@
+@model PriceBoard
+@{
+    ViewData["Title"] = "Market fiyatları";
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var ranked = Model.Ranks.Where(r => r.Extra != null).ToList();
+    var worst = ranked.Count > 0 ? Math.Max(0.01, ranked.Max(r => r.Extra!.Value)) : 1;
+}
+<div class="stack" style="gap:2rem">
+    <div class="row between">
+        <h1>Market fiyatları</h1>
+        <a class="btn" asp-action="Entry">Fiyat gir</a>
+    </div>
+    @if (ranked.Count > 1)
+    {
+        <section class="siralama" aria-label="Marketlerin genel sıralaması">
+            <div><h2>@ranked[0].Market @(ranked[0].Compared >= 10 ? "genelde" : "şimdilik") en ucuzu</h2><p>Birden çok markette fiyatı bilinen ürünlerde, en ucuz fiyata göre ortalama fark.</p></div>
+            <ol class="num">
+                @foreach (var r in ranked)
+                {
+                    <li><strong>@r.Market</strong><span class="cubuk"><i style="width:@((4 + r.Extra!.Value / worst * 96).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                        <b>@(r.Extra < 0.005 ? "en ucuz" : "%" + (r.Extra.Value * 100).ToString("0", tr) + " pahalı")</b><small>@r.Compared üründe karşılaştırıldı, @r.Cheapest tanesinde en ucuz</small></li>
+                }
+            </ol>
+        </section>
+    }
+    else if (Model.Ranks.Count == 0)
+    {
+        <section class="siralama"><div><h2>Karşılaştırma senin fişinle başlıyor</h2><p>Son alışverişinin fiyatlarını gir. İkinci bir market eklenince Porsiyon hangisinin daha ucuz olduğunu gösterir ve alışveriş listeni ona göre hesaplar.</p></div><a class="btn" asp-action="Entry">İlk fiyatları gir</a></section>
+    }
+    <form class="filters" style="grid-template-columns:1fr auto" method="get">
+        <div><label for="q">Malzeme ara</label><input id="q" name="q" value="@Model.Query" autocomplete="off" /></div>
+        <input type="hidden" name="aisle" value="@Model.Aisle" />
+        <button class="btn">Ara</button>
+    </form>
+    <nav class="haplar" aria-label="Reyona göre">
+        <a class="hap" aria-current="@(string.IsNullOrEmpty(Model.Aisle) ? "true" : null)" asp-action="Index" asp-route-q="@Model.Query" asp-route-aisle="">Hepsi</a>
+        @foreach (var a in Model.Aisles) { <a class="hap" aria-current="@(Model.Aisle == a ? "true" : null)" asp-action="Index" asp-route-q="@Model.Query" asp-route-aisle="@a">@a</a> }
+    </nav>
+    @if (Model.Cards.Count == 0) { <p>Bu aramaya uyan malzeme yok.</p> }
+    <div class="fiyat-izgara">
+        @foreach (var c in Model.Cards)
+        {
+            var head = c.Ingredient.CatalogHead();
+            <button type="button" class="fiyat-kart" data-pencere="@Url.Action("Item", new { id = c.Ingredient.Id })">
+                <img src="/gorsel/malzeme/@(Sprites.Key(head, c.Aisle)).svg" alt="" width="52" height="52" loading="lazy" />
+                <span class="ad">@c.Ingredient.Name</span>
+                @if (c.Offers.Count > 0)
+                {
+                    var (best, unit) = PackSizes.PerUnit(head, (double)c.Offers[0].PerKg);
+                    <b class="num">@best.ToString("N2", tr) ₺<small>/@unit</small></b>
+                    <span class="nerede num">@c.Offers[0].Market@(c.Offers.Count > 1 ? $", {c.Offers.Count} market içinde en ucuz" : "")</span>
+                }
+                else if (head != null && Model.Hal.PerKg.TryGetValue(head.Name, out var hal))
+                {
+                    var (v, unit) = PackSizes.PerUnit(head, hal);
+                    <span class="nerede num">Halde @v.ToString("N0", tr) ₺/@unit</span>
+                }
+                else { <span class="nerede">Fiyat ekle</span> }
+            </button>
+        }
+    </div>
+    @if (Model.Hal.Date is { } day) { <p class="hint">Hal fiyatları @day.ToString("d MMMM", tr) tarihli toptan fiyatlardır. Kaynak: İzmir Büyükşehir Belediyesi Açık Veri Portalı, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>.</p> }
+</div>
+<dialog id="pencere" aria-label="Malzeme fiyatı"><div data-body></div><form method="dialog" style="margin-top:1rem"><button class="link">Kapat</button></form></dialog>

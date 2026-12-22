@@ -75,7 +75,8 @@ namespace AkilliYemekTarifOneriSistemi.Art
             else if (Has("sucuk") && Has("yumurta")) EggPan();
             else if (Named("graten", "borek", "lazanya", "firinda sebze")) Gratin();
             else if (Named("sutlac", "puding", "muhallebi")) Pudding();
-            else if (Named("helva")) Halva();
+            else if (Named("cacik", "humus", "cilbir")) Dip();
+            else if (Named("helva", "revani", "kek")) Halva();
             else if (Has("ekmek")) Toast();
             else if (Named("yogurt", "yulaf", "kase") && (Has("yogurt") || Has("yulaf"))) BreakfastBowl();
             else if (Has("penne") && Has("kiyma")) Spaghetti();
@@ -277,6 +278,18 @@ namespace AkilliYemekTarifOneriSistemi.Art
             }
             var nut = Has("ceviz") ? "ceviz" : Has("badem") ? "badem" : "findik";
             foreach (var (x, y) in Spiral(9, 46, 5)) Put(nut, x, y, 1.05);
+        }
+
+        private void Dip()
+        {
+            Bowl("#2b6f9e", "#fffdf8", "#e6dfd2");
+            var tan = Has("nohut");
+            Add($"<circle cx='200' cy='202' r='146' fill='{(tan ? "#e3c58e" : "#fffaf0")}'/>");
+            Blob(122, tan ? "#edd5a6" : "#f1ece0", .08);
+            if (Has("yumurta")) { Put("yumurta", 160, 180, 2.4, 10); Put("yumurta", 244, 222, 2.4, 140); }
+            Scatter(Mix(9, "nohut", "yumurta"), 92, .8, 1.05);
+            Specks(40, 110, 1.4, 3, "#c5281a", "#d99a22");
+            Garnish("dereotu", 5, 100, .8);
         }
 
         private void Halva()

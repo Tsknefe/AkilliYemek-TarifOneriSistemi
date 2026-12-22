@@ -19,8 +19,7 @@ namespace AkilliYemekTarifOneriSistemi.Data.Seed
 
             await SeedAdminAsync(services, config, logger);
 
-            if (!await db.Recipes.AnyAsync() && config.GetValue("Database:SeedDemoData", true))
-                await DemoRecipes.AddAsync(db);
+            if (config.GetValue("Database:SeedDemoData", true)) await DemoRecipes.ApplyAsync(db);
 
             if (db.Database.IsSqlite()) await DemoRecipes.UseDrawingsAsync(db);
             await BackfillAsync(db, logger);

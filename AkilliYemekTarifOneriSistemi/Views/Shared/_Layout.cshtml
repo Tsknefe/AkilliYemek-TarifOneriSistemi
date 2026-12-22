@@ -29,6 +29,7 @@
                 @if (signedIn)
                 {
                     <a asp-area="" asp-controller="WeeklyPlans" asp-action="Index" aria-current="@Here("/WeeklyPlans")">Haftalık plan</a>
+                    <a asp-area="" asp-controller="Prices" asp-action="Index" aria-current="@Here("/Prices")">Fiyatlar</a>
                     <a asp-area="" asp-controller="Recipes" asp-action="Favorites" aria-current="@Here("/Recipes/Favorites")">Favoriler</a>
                     <a asp-area="" asp-controller="UserProfile" asp-action="Index" class="push" aria-current="@Here("/User")">Profilim</a>
                     <a asp-area="" asp-controller="Support" asp-action="Index" aria-current="@Here("/Support")">Destek</a>

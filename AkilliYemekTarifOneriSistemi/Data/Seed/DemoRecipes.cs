@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 using AkilliYemekTarifOneriSistemi.Services.Implementations;
@@ -5,36 +7,46 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AkilliYemekTarifOneriSistemi.Data.Seed
 {
+    public sealed record SeedRecipe(
+        string Title, string Description, string Category, string Meals, int Cooking, int Preparation, int Servings, string Difficulty,
+        List<(string Name, double Amount, string Unit)> Ingredients, string Instructions);
+
+    /// Örnek tarifler Data/Seed/Tarifler klasöründeki metin dosyalarındadır:
+    /// # başlık / açıklama / kategori | öğünler | pişirme | hazırlık | porsiyon | zorluk / malzemeler / her satırda bir adım / * ipucu
     public static class DemoRecipes
     {
-        // başlık|açıklama|kategori|öğünler|pişirme|hazırlık|porsiyon|zorluk|görsel|malzemeler|adımlar
-        private const string Data = """
-Menemen|Bol domatesli, yumurtası akışkan kalan klasik menemen.|Kahvaltı|breakfast|15|5|2|Kolay||Domates:3 adet,Biber:4 adet,Yumurta:3 adet,Zeytinyağı:1 yemek kaşığı,Tuz:0.5 çay kaşığı|Biberleri doğrayıp zeytinyağında yumuşat.>Rendelenmiş domatesi ekle, suyunu çekene kadar pişir.>Yumurtaları kır, karıştırıp kıvamına gelince ocaktan al.
-Sucuklu yumurta|Tavada kızaran sucuğun üstüne göz yumurta.|Kahvaltı|breakfast|10|3|2|Kolay||Sucuk:100 g,Yumurta:3 adet,Domates:1 adet|Dilimlenmiş sucuğu yağsız tavada arkalı önlü kızart.>Yumurtaları kır, kapağı kapatıp beyazı pişene kadar beklet.>Domatesle servis et.
-Peynirli omlet|Kaşarlı, yumuşak omlet ve yanında yeşillik.|Kahvaltı|breakfast|10|5|1|Kolay||Yumurta:3 adet,Kaşar peyniri:30 g,Süt:2 yemek kaşığı,Tereyağı:1 tatlı kaşığı,Marul:50 g,Domates:0.5 adet|Yumurta ve sütü çırp.>Tereyağını erit, karışımı dök ve kenarları toplanınca kaşarı serp.>Katlayıp yeşillikle servis et.
-Muzlu yulaf kasesi|Sabaha hazır, pişirme istemeyen yulaf.|Kahvaltı|breakfast,snack|1|5|1|Kolay||Yulaf ezmesi:50 g,Süt:200 ml,Muz:1 adet,Ceviz:15 g,Bal:1 tatlı kaşığı|Yulafı sütle karıştırıp en az 15 dakika beklet.>Üzerine muz, ceviz ve bal ekle.
-Avokadolu nohutlu ekmek|Nohut ezmeli, limonlu ve doyurucu.|Kahvaltı|breakfast,lunch|5|10|2|Kolay||Ekmek:4 dilim,Avokado:1 adet,Haşlanmış nohut:120 g,Limon suyu:1 yemek kaşığı,Zeytinyağı:1 yemek kaşığı,Pul biber:1 tutam|Nohutu limon suyu ve zeytinyağıyla ez.>Ekmekleri kızart, ezmeyi ve avokadoyu üzerine yay.>Pul biber serp.
-Lorlu maydanozlu omlet|Protein oranı yüksek, glutensiz kahvaltı.|Kahvaltı|breakfast|10|5|1|Kolay||Yumurta:2 adet,Lor peyniri:80 g,Maydanoz:15 g,Zeytinyağı:1 tatlı kaşığı,Domates:1 adet|Yumurtaları lor ve maydanozla karıştır.>Zeytinyağında arkalı önlü pişir.>Domatesle servis et.
-Mercimek çorbası|Süzme kırmızı mercimek, üzerine salçalı yağ.|Çorba|lunch,dinner|30|10|4|Kolay||Kırmızı mercimek:250 g,Soğan:1 adet,Havuç:1 adet,Domates salçası:1 yemek kaşığı,Zeytinyağı:2 yemek kaşığı,Kimyon:1 çay kaşığı,Tuz:1 çay kaşığı,Su:1500 ml|Soğan ve havucu zeytinyağında kavur, salçayı ekle.>Mercimek ve suyu ekleyip yumuşayana kadar pişir.>Blenderdan geçir, tuz ve kimyonla tatlandır.
-Sebzeli bulgur pilavı|Domatesli, biberli tane tane bulgur.|Ana yemek|lunch,dinner|20|10|4|Kolay||Bulgur:300 g,Soğan:1 adet,Biber:3 adet,Domates:2 adet,Domates salçası:1 yemek kaşığı,Zeytinyağı:3 yemek kaşığı,Tuz:1 çay kaşığı,Su:600 ml|Soğan ve biberi zeytinyağında kavur.>Salça ve domatesi ekle, ardından bulguru karıştır.>Suyu ekle, kısık ateşte suyunu çekince dinlendir.
-Zeytinyağlı enginar|Bezelye ve havuçlu, soğuk servis edilen zeytinyağlı.|Zeytinyağlı|lunch|35|15|4|Orta||Enginar:4 adet,Bezelye:200 g,Havuç:2 adet,Patates:1 adet,Limon suyu:3 yemek kaşığı,Zeytinyağı:5 yemek kaşığı,Dereotu:10 g|Enginarları limonlu suda beklet.>Doğranmış sebzeleri enginarların içine yerleştir.>Zeytinyağı ve bir bardak suyla kısık ateşte pişir, dereotuyla soğuk servis et.
-Etli nohut yemeği|Uzun pişmiş, salçalı nohut ve kuşbaşı.|Ana yemek|lunch,dinner|60|15|4|Orta||Nohut:250 g,Kuşbaşı et:250 g,Soğan:1 adet,Domates salçası:1 yemek kaşığı,Ayçiçek yağı:2 yemek kaşığı,Tuz:1 çay kaşığı|Nohutu bir gece suda beklet.>Eti ve soğanı kavur, salçayı ekle.>Nohut ve sıcak suyla düdüklüde yumuşayana kadar pişir.
-Zeytinyağlı kuru fasulye|Etsiz, domatesli kuru fasulye.|Ana yemek|lunch,dinner|60|10|4|Orta||Kuru fasulye:300 g,Soğan:1 adet,Domates salçası:2 yemek kaşığı,Biber:2 adet,Zeytinyağı:3 yemek kaşığı,Tuz:1 çay kaşığı|Fasulyeyi bir gece suda beklet, haşla.>Soğan ve biberi zeytinyağında kavur, salçayı ekle.>Fasulyeyi ekleyip kısık ateşte pişir.
-Tavuk sote|Biberli, domatesli, tavada hızlı tavuk.|Ana yemek|lunch,dinner|25|10|3|Kolay||Tavuk göğsü:500 g,Kapya biber:1 adet,Biber:3 adet,Domates:2 adet,Soğan:1 adet,Zeytinyağı:2 yemek kaşığı,Kekik:1 çay kaşığı|Tavuğu yüksek ateşte suyunu çekene kadar sotele.>Soğan ve biberleri ekle.>Domatesi ve kekiği ekleyip 10 dakika daha pişir.
-Kıymalı makarna|Domates soslu, bol kıymalı makarna.|Makarna|lunch,dinner|25|10|4|Kolay||Makarna:400 g,Dana kıyma:300 g,Soğan:1 adet,Domates püresi:300 g,Sarımsak:2 diş,Zeytinyağı:1 yemek kaşığı|Makarnayı tuzlu suda haşla.>Kıymayı soğan ve sarımsakla kavur, domates püresini ekle.>Sosu 10 dakika kaynatıp makarnayla karıştır.
-Pesto soslu makarna|Maydanozlu, cevizli ev yapımı pesto.|Makarna|lunch,dinner|15|10|3|Kolay||Makarna:300 g,Maydanoz:50 g,Ceviz:40 g,Parmesan:30 g,Sarımsak:1 diş,Zeytinyağı:4 yemek kaşığı|Makarnayı haşla.>Maydanoz, ceviz, parmesan, sarımsak ve zeytinyağını blenderdan geçir.>Sıcak makarnayla karıştır.
-Fırında somon|Brokoli yatağında limonlu somon.|Ana yemek|dinner,lunch|20|10|2|Kolay||Somon:400 g,Brokoli:300 g,Limon:1 adet,Zeytinyağı:2 yemek kaşığı,Tuz:0.5 çay kaşığı,Karabiber:0.5 çay kaşığı|Fırını 200 dereceye ısıt.>Brokoliyi tepsiye yay, somonu üzerine koy, yağ ve limon gezdir.>20 dakika pişir.
-Fırında tavuk but|Patatesli, kekikli fırın tavuk.|Ana yemek|dinner|50|15|4|Kolay||Tavuk but:800 g,Patates:4 adet,Havuç:2 adet,Zeytinyağı:3 yemek kaşığı,Kekik:2 çay kaşığı,Tuz:1 çay kaşığı|Sebzeleri iri doğra.>Tavuk ve sebzeleri yağ ve baharatla harmanla.>200 derecede üzeri kızarana kadar 50 dakika pişir.
-Etli güveç|Sebzeli, ağır ateşte pişmiş dana eti.|Ana yemek|dinner|75|20|4|Orta||Dana eti:500 g,Patlıcan:1 adet,Patates:2 adet,Domates:3 adet,Biber:3 adet,Soğan:1 adet,Zeytinyağı:3 yemek kaşığı|Eti mühürle.>Sebzeleri iri doğrayıp etle güvece yerleştir.>Bir bardak suyla 180 derecede et yumuşayana kadar pişir.
-Tavuklu wok|Renkli biberler ve soya soslu tavuk.|Ana yemek|dinner,lunch|15|15|3|Kolay||Tavuk göğsü:400 g,Kapya biber:2 adet,Dolmalık biber:1 adet,Soğan:1 adet,Mantar:150 g,Soya sosu:3 yemek kaşığı,Ayçiçek yağı:2 yemek kaşığı|Tavuğu ince şerit kesip yüksek ateşte pişir.>Sebzeleri ekle, diri kalacak şekilde sotele.>Soya sosunu ekleyip bir dakika çevir.
-Fırında sebzeli graten|Kabak ve patatesli, üzeri kızarmış kaşar.|Ana yemek|dinner|40|15|4|Orta||Kabak:2 adet,Patates:3 adet,Krema:200 ml,Kaşar peyniri:120 g,Sarımsak:2 diş,Tuz:1 çay kaşığı|Sebzeleri ince dilimle ve kaba diz.>Krema ve sarımsağı karıştırıp üzerine dök.>Kaşarı serp, 190 derecede 40 dakika pişir.
-Tavuk salatası|Izgara tavuklu, limonlu doyurucu salata.|Salata|lunch,dinner|15|10|2|Kolay||Tavuk göğsü:300 g,Marul:150 g,Kapya biber:1 adet,Salatalık:1 adet,Mısır:80 g,Zeytinyağı:2 yemek kaşığı,Limon suyu:2 yemek kaşığı|Tavuğu ızgarada pişirip doğra.>Sebzeleri doğrayıp tavukla karıştır.>Zeytinyağı ve limonla tatlandır.
-Kinoalı nohut salatası|Vegan ve glutensiz, öğle için pratik.|Salata|lunch,dinner|15|10|3|Kolay||Kinoa:150 g,Haşlanmış nohut:250 g,Salatalık:1 adet,Domates:2 adet,Maydanoz:30 g,Zeytinyağı:3 yemek kaşığı,Limon suyu:3 yemek kaşığı|Kinoayı yıkayıp haşla ve soğut.>Sebzeleri doğra, nohutla karıştır.>Zeytinyağı ve limonla tatlandır.
-Mantarlı tofu sote|Etsiz, protein ağırlıklı hızlı akşam yemeği.|Ana yemek|dinner,lunch|15|10|2|Kolay||Tofu:300 g,Mantar:250 g,Ispanak:150 g,Sarımsak:2 diş,Zeytinyağı:2 yemek kaşığı,Tuz:0.5 çay kaşığı|Tofuyu küp kesip kızart.>Mantarı ve sarımsağı ekle.>Son dakikada ıspanağı katıp sönünce ocaktan al.
-Fırın sütlaç|Üzeri nar gibi kızarmış, fındıklı sütlaç.|Tatlı|snack|45|10|6|Orta||Süt:1000 ml,Pirinç:100 g,Şeker:120 g,Mısır nişastası:20 g,Yumurta sarısı:1 adet,Fındık:30 g|Pirinci haşla, sütü ekleyip kaynat.>Şeker ve nişastayı ekle, koyulaşınca kaselere paylaştır.>Yumurta sarısı sürüp fırında üzerini kızart, fındık serp.
-İrmik helvası|Çam fıstıklı, tarçınlı irmik helvası.|Tatlı|snack|25|5|6|Kolay||İrmik:250 g,Tereyağı:100 g,Çam fıstığı:30 g,Şeker:200 g,Süt:500 ml,Tarçın:1 çay kaşığı|İrmiği tereyağı ve fıstıkla rengi dönene kadar kavur.>Şekerli sıcak sütü dikkatle ekle.>Demlendirip tarçınla servis et.
-Elmalı cevizli yoğurt|Beş dakikalık ara öğün.|Atıştırmalık|snack,breakfast|1|5|1|Kolay||Yoğurt:200 g,Elma:1 adet,Ceviz:15 g,Tarçın:0.5 çay kaşığı|Elmayı küp doğra.>Yoğurt, ceviz ve tarçınla karıştır.
-""";
+        private static List<SeedRecipe>? _all;
+        public static IReadOnlyList<SeedRecipe> All => _all ??= Read();
+
+        // Önceki sürümlerin kısa hazırlanış metinleri. Yönetici metni değiştirdiyse özeti tutmaz ve tarif olduğu gibi kalır.
+        private static readonly HashSet<string> ShortTexts = new()
+        {
+            "8b331b597a41", // Menemen
+            "b9b7ca41aa0a", // Sucuklu yumurta
+            "5284171842b8", // Peynirli omlet
+            "d0e8139db275", // Muzlu yulaf kasesi
+            "2be126c15aba", // Avokadolu nohutlu ekmek
+            "1343d08a5940", // Lorlu maydanozlu omlet
+            "2e9c84111903", // Mercimek çorbası
+            "664d35025294", // Sebzeli bulgur pilavı
+            "f9020a6492e2", // Zeytinyağlı enginar
+            "3b45f73f3bbf", // Etli nohut yemeği
+            "4b441915ab82", // Zeytinyağlı kuru fasulye
+            "d429c6534ff6", // Tavuk sote
+            "39a6d8bdf1bf", // Kıymalı makarna
+            "ca56d11d9871", // Pesto soslu makarna
+            "837922bd5cfc", // Fırında somon
+            "1fe6c556b3ca", // Fırında tavuk but
+            "dec8ef31377a", // Etli güveç
+            "c0241ed4c585", // Tavuklu wok
+            "97d7d9b4266c", // Fırında sebzeli graten
+            "6eaf2cbab262", // Tavuk salatası
+            "1c9a344e329c", // Kinoalı nohut salatası
+            "50754d2c2d2f", // Mantarlı tofu sote
+            "6d63a5b25175", // Fırın sütlaç
+            "b718262d86e3", // İrmik helvası
+            "b3c8f95e436e", // Elmalı cevizli yoğurt
+        };
 
         private static readonly string[] FormerPhotos =
         {
@@ -63,54 +75,96 @@ Elmalı cevizli yoğurt|Beş dakikalık ara öğün.|Atıştırmalık|snack,brea
             db.Recipes.Where(r => r.ImageUrl != null && FormerPhotos.Contains(r.ImageUrl))
                 .ExecuteUpdateAsync(x => x.SetProperty(r => r.ImageUrl, (string?)null));
 
-        public static async Task AddAsync(ApplicationDbContext db)
+        private static List<SeedRecipe> Read()
         {
+            var assembly = typeof(DemoRecipes).Assembly;
+            var list = new List<SeedRecipe>();
+            foreach (var file in assembly.GetManifestResourceNames().Where(n => n.Contains(".Tarifler.")).Order())
+            {
+                using var reader = new StreamReader(assembly.GetManifestResourceStream(file)!, Encoding.UTF8);
+                foreach (var block in ("\n" + reader.ReadToEnd().Replace("\r", "")).Split("\n# ", StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var lines = block.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (lines.Length < 5) continue;
+                    var c = lines[2].Split('|', StringSplitOptions.TrimEntries);
+                    var ingredients = lines[3].Split(", ").Select(part =>
+                    {
+                        var (name, amount) = (part[..part.IndexOf(':')], part[(part.IndexOf(':') + 1)..].Trim().Split(' ', 2));
+                        UnitConverter.TryParseQuantity(amount[0], out var q);
+                        return (name, q, amount[1]);
+                    }).ToList();
+                    list.Add(new SeedRecipe(lines[0], lines[1], c[0], c[1], int.Parse(c[2]), int.Parse(c[3]), int.Parse(c[4]), c[5], ingredients,
+                        string.Join('\n', lines.Skip(4).Select(l => l.StartsWith("* ") ? Recipe.TipPrefix + l[2..] : l))));
+                }
+            }
+            return list;
+        }
+
+        /// Boş veritabanına hepsini ekler. Daha önce kurulmuş olana yalnızca bir kez yeni tarifleri ekler ve kısa hazırlanışları yeniler.
+        public static async Task ApplyAsync(ApplicationDbContext db)
+        {
+            var existing = await db.Recipes.Include(r => r.NutritionFacts).Include(r => r.RecipeIngredients).ThenInclude(ri => ri.Ingredient).ToListAsync();
             var ingredients = (await db.Ingredients.ToListAsync())
                 .GroupBy(i => TurkishText.Fold(i.Name)).ToDictionary(g => g.Key, g => g.First());
-            var categories = (await db.Categories.ToListAsync()).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First());
 
-            foreach (var line in Data.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var recipe in existing)
             {
-                var c = line.TrimEnd('\r').Split('|');
-                if (!categories.TryGetValue(c[2], out var category)) categories[c[2]] = category = new Category { Name = c[2] };
+                var text = (recipe.Instructions ?? "").Replace("\r", "");
+                if (!ShortTexts.Contains(Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(text)))[..12])) continue;
+                if (All.FirstOrDefault(s => s.Title == recipe.Title) is not { } seed) continue;
 
-                var recipe = new Recipe
-                {
-                    Title = c[0],
-                    Name = c[0],
-                    Description = c[1],
-                    Category = category,
-                    MealTags = c[3],
-                    CookingTime = int.Parse(c[4]),
-                    PreparationTimeMinutes = int.Parse(c[5]),
-                    Servings = int.Parse(c[6]),
-                    Difficulty = c[7],
-                    ImageUrl = c[8].Length == 0 ? null : "/uploads/recipes/" + c[8],
-                    Instructions = string.Join('\n', c[10].Split('>'))
-                };
+                (recipe.Instructions, recipe.CookingTime, recipe.PreparationTimeMinutes) = (seed.Instructions, seed.Cooking, seed.Preparation);
+                var have = recipe.RecipeIngredients.Select(ri => TurkishText.Fold(ri.Ingredient.Name)).ToHashSet();
+                AddIngredients(recipe, seed.Ingredients.Where(i => !have.Contains(TurkishText.Fold(i.Name))), ingredients);
+                Finish(recipe);
+            }
 
-                foreach (var part in c[9].Split(','))
+            var titles = existing.Select(r => r.Title).ToHashSet();
+            var isDemo = All.Take(ShortTexts.Count).Count(s => titles.Contains(s.Title)) >= 10;
+            var hasNewer = All.Skip(ShortTexts.Count).Any(s => titles.Contains(s.Title));
+            if (existing.Count == 0 || isDemo && !hasNewer)
+            {
+                var categories = (await db.Categories.ToListAsync()).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First());
+                var pending = existing.Count == 0 ? All : All.Skip(ShortTexts.Count).ToList();
+                foreach (var seed in pending)
                 {
-                    var name = part[..part.IndexOf(':')];
-                    var amount = part[(name.Length + 1)..].Split(' ', 2);
-                    var key = TurkishText.Fold(name);
-                    if (!ingredients.TryGetValue(key, out var ingredient))
+                    if (!categories.TryGetValue(seed.Category, out var category)) categories[seed.Category] = category = new Category { Name = seed.Category };
+                    var recipe = new Recipe
                     {
-                        ingredients[key] = ingredient = new Ingredient { Name = name };
-                        ingredient.ApplyCatalog();
-                    }
-                    var ri = new RecipeIngredient { Ingredient = ingredient };
-                    UnitConverter.TryParseQuantity(amount[0], out var q);
-                    ri.SetAmount(q, amount[1], ingredient);
-                    recipe.RecipeIngredients.Add(ri);
+                        Title = seed.Title, Name = seed.Title, Description = seed.Description, Category = category, MealTags = seed.Meals,
+                        CookingTime = seed.Cooking, PreparationTimeMinutes = seed.Preparation, Servings = seed.Servings,
+                        Difficulty = seed.Difficulty, Instructions = seed.Instructions
+                    };
+                    AddIngredients(recipe, seed.Ingredients, ingredients);
+                    Finish(recipe);
+                    db.Recipes.Add(recipe);
                 }
-
-                recipe.NutritionFacts = new NutritionFacts();
-                NutritionService.Fill(recipe.NutritionFacts, recipe.RecipeIngredients);
-                recipe.DietType = DietRules.BestLabel(recipe);
-                db.Recipes.Add(recipe);
             }
             await db.SaveChangesAsync();
+        }
+
+        private static void AddIngredients(
+            Recipe recipe, IEnumerable<(string Name, double Amount, string Unit)> items, Dictionary<string, Ingredient> known)
+        {
+            foreach (var (name, amount, unit) in items)
+            {
+                var key = TurkishText.Fold(name);
+                if (!known.TryGetValue(key, out var ingredient))
+                {
+                    known[key] = ingredient = new Ingredient { Name = name };
+                    ingredient.ApplyCatalog();
+                }
+                var ri = new RecipeIngredient { Ingredient = ingredient };
+                ri.SetAmount(amount, unit, ingredient);
+                recipe.RecipeIngredients.Add(ri);
+            }
+        }
+
+        private static void Finish(Recipe recipe)
+        {
+            recipe.NutritionFacts ??= new NutritionFacts();
+            NutritionService.Fill(recipe.NutritionFacts, recipe.RecipeIngredients);
+            recipe.DietType = DietRules.BestLabel(recipe);
         }
     }
 }

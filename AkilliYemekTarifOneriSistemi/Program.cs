@@ -111,6 +111,7 @@ builder.Services.AddScoped<IUserFoodService, UserFoodService>();
 builder.Services.AddScoped<IWeeklyPlanService, WeeklyPlanService>();
 builder.Services.AddScoped<ISupportChatService, SupportChatService>();
 builder.Services.AddScoped<IKitchenAssistant, KitchenAssistant>();
+builder.Services.AddScoped<IReceiptReader, ReceiptReader>();
 
 var app = builder.Build();
 RecipeVisual.Initialize(app.Environment.WebRootPath);

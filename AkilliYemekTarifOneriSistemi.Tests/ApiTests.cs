@@ -171,7 +171,7 @@ public class ApiTests : IClassFixture<AppFactory>
     }
 
     [Fact]
-    public async Task Alisveris_listesi_en_ucuz_fiyati_ve_karsilastirma_baglantisini_verir()
+    public async Task Alisveris_listesi_market_fiyatlarini_ucuzdan_pahaliya_verir()
     {
         var http = await _app.SignInAsync("fiyat@test.com");
         var plan = (await (await http.PostAsJsonAsync("/api/v1/plans", new { persons = 1 })).Content.ReadFromJsonAsync<JsonNode>())!;
@@ -179,7 +179,7 @@ public class ApiTests : IClassFixture<AppFactory>
         var item = (await Get(http, url)).AsArray().First(i => i!["aisle"]!.GetValue<string>() == "Sebze")!;
         var id = item["ingredientId"]!.GetValue<int>();
         Assert.Null(item["bestPrice"]);
-        Assert.StartsWith("https://marketfiyati.org.tr/ara?q=", item["compareUrl"]!.GetValue<string>());
+        Assert.Empty(item["offers"]!.AsArray());
 
         using var scope = _app.Services.CreateScope();
         var prices = scope.ServiceProvider.GetRequiredService<AkilliYemekTarifOneriSistemi.Services.Interfaces.IPriceService>();
@@ -196,5 +196,15 @@ public class ApiTests : IClassFixture<AppFactory>
 
         item = (await Get(http, url)).AsArray().First(i => i!["ingredientId"]!.GetValue<int>() == id)!;
         Assert.StartsWith("En ucuz BİM", item["bestPrice"]!.GetValue<string>());
+        Assert.Equal(new[] { "BİM", "ŞOK" }, item["offers"]!.AsArray().Select(o => o!["market"]!.GetValue<string>()));
+
+        // Mobil uygulama aynı yerden fiyat ekler.
+        Assert.Contains("Migros", (await Get(http, "/api/v1/prices/markets")).AsArray().Select(m => m!.GetValue<string>()));
+        var added = await http.PostAsJsonAsync("/api/v1/prices", new { ingredientId = id, market = "Migros", price = 30, amount = 1, unit = "tarti" });
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, added.StatusCode);
+        var wrong = await http.PostAsJsonAsync("/api/v1/prices", new { ingredientId = id, market = "Migros", price = 3000, amount = 1, unit = "tarti" });
+        Assert.Equal(System.Net.HttpStatusCode.UnprocessableEntity, wrong.StatusCode);
+        item = (await Get(http, url)).AsArray().First(i => i!["ingredientId"]!.GetValue<int>() == id)!;
+        Assert.StartsWith("En ucuz Migros", item["bestPrice"]!.GetValue<string>());
     }
 }

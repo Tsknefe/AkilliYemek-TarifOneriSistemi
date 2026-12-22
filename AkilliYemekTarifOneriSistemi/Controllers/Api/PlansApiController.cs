@@ -1,5 +1,6 @@
 using System.Globalization;
 using AkilliYemekTarifOneriSistemi.Data;
+using AkilliYemekTarifOneriSistemi.Domain;
 using AkilliYemekTarifOneriSistemi.Models;
 using AkilliYemekTarifOneriSistemi.Services.Implementations;
 using AkilliYemekTarifOneriSistemi.Services.Interfaces;
@@ -58,10 +59,14 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
             if (plan == null) return NotFound();
             var items = ShoppingListBuilder.Build(plan);
             var offers = (await _prices.GetOffersAsync(items.Select(i => i.IngredientId).ToList())).ToLookup(o => o.IngredientId);
-            string? Best(ShoppingListItem i) => offers[i.IngredientId].Select(o => (o.Market, o.CostOf(i.TotalGrams).Cost)).OrderBy(o => o.Cost)
-                .Select(o => $"En ucuz {o.Market}, {o.Cost.ToString("N2", CultureInfo.GetCultureInfo("tr-TR"))} ₺").FirstOrDefault();
-            return items.Select(i => new ShoppingItemDto(i.IngredientId, i.IngredientName, i.Aisle, i.DisplayText, i.UsedInRecipes,
-                Best(i), PriceService.CompareUrl(i.IngredientName))).ToList();
+            return items.Select(i =>
+            {
+                var list = offers[i.IngredientId].Select(o => new OfferDto(o.Market, (double)o.CostOf(i.TotalGrams).Cost, Math.Round((double)o.PerKg, 2), o.SeenAt))
+                    .OrderBy(o => o.Cost).ToList();
+                var (amount, unit) = PackSizes.For(IngredientCatalog.ClassifyCached(i.IngredientName).Head);
+                return new ShoppingItemDto(i.IngredientId, i.IngredientName, i.Aisle, i.DisplayText, i.UsedInRecipes,
+                    list.Count == 0 ? null : $"En ucuz {list[0].Market}, {list[0].Cost.ToString("N2", CultureInfo.GetCultureInfo("tr-TR"))} ₺", list, amount, unit);
+            }).ToList();
         }
     }
 }

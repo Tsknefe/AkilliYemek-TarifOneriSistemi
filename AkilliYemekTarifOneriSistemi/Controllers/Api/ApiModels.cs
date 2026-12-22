@@ -15,7 +15,7 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
     public sealed record RecipeIngredientDto(int IngredientId, string Name, double Amount, string Unit, List<string> Allergens);
 
     public sealed record RecipeDetailDto(
-        RecipeCardDto Recipe, string? Difficulty, string? Category, List<RecipeIngredientDto> Ingredients, List<string> Steps,
+        RecipeCardDto Recipe, string? Difficulty, string? Category, List<RecipeIngredientDto> Ingredients, List<string> Steps, List<string> Tips,
         NutritionDto? PerServing, List<string> Allergens, bool AllergensComplete, bool IsFavorite, int? MyRating, double? AverageRating, string? Warning);
 
     public sealed record RecommendationDto(RecipeCardDto Recipe, int Percent, List<string> Reasons, List<string> Missing);
@@ -77,7 +77,19 @@ namespace AkilliYemekTarifOneriSistemi.Controllers.Api
 
     public sealed record PlanDto(int Id, string Title, DateTime StartDate, int Persons, int TargetCalories, List<PlanDayDto> Days);
 
-    public sealed record ShoppingItemDto(int IngredientId, string Name, string Aisle, string Amount, List<string> Recipes, string? BestPrice, string CompareUrl);
+    public sealed record ShoppingItemDto(int IngredientId, string Name, string Aisle, string Amount, List<string> Recipes, string? BestPrice, List<OfferDto> Offers,
+        double PackAmount, string PackUnit);
+
+    public sealed record OfferDto(string Market, double Cost, double PerKg, DateTime SeenAt);
+
+    public sealed class PriceRequest
+    {
+        public int IngredientId { get; set; }
+        [Required] public string Market { get; set; } = "";
+        [Range(0.01, 100_000)] public decimal Price { get; set; }
+        [Range(0, 50_000)] public double Amount { get; set; }
+        [Required] public string Unit { get; set; } = "tarti";
+    }
 
     public static class ApiMap
     {

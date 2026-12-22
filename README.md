@@ -8,7 +8,8 @@ Evdeki malzemelere, beslenme hedefine ve alerjilere göre tarif öneren, haftal�
 - **Alerji ve beslenme kontrolü:** 12 alerjen grubu; vejetaryen, vegan, pesketaryen, glutensiz ve ketojenik beslenme. İçeriği doğrulanamayan tarifi önermez.
 - **Haftalık plan:** 7 günü birlikte optimize eder. Günlük kaloriyi hedefe yaklaştırır, tekrarı azaltır, porsiyonu ayarlar. Haftada 2 balık, 3 kurubaklagil ve günde 25 g lif hedefler. İstenirse ucuz tarifleri öne alır.
 - **Alışveriş listesi:** Malzemeleri kişi sayısına göre toplar, reyona göre sıralar. CSV ve PDF çıktısı verir.
-- **Fiyat karşılaştırma:** Kullanıcıların girdiği market fiyatlarından en ucuz marketi ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
+- **Tarifler:** Türk ve dünya mutfağından 65 örnek tarif. Her birinde başlıklı ayrıntılı adımlar, süre sayaçları ve püf noktaları var. Metinler `Data/Seed/Tarifler` klasöründe.
+- **Market fiyatları:** Dış siteye çıkmadan market karşılaştırması. Fiyatları kullanıcılar girer, isterse Gemini fişin fotoğrafını okuyup formu doldurur. En ucuz marketi ve iki markete bölmenin kazancını hesaplar. Sebze ve meyvede günlük hal fiyatını gösterir.
 - **Gemini asistanı (isteğe bağlı):** "Domates ve yumurta var, 20 dakikam var" cümlesini aramaya çevirir, malzeme yerine ne kullanılacağını önerir. Her öneri kural motorundan geçer. Anahtar yoksa yerel ayrıştırıcı ve hazır ikame listesi çalışır.
 - **Yönetim paneli:** Tarif, malzeme, alerjen onayı ve destek mesajları.
 - **Mobil uygulama:** Aynı API'yi kullanan Flutter uygulaması (`mobile/`).
@@ -86,9 +87,9 @@ Haftalık planda aynı puanlar benzetimli tavlama ile kullanılır; günlük kal
 
 ## Dış kaynaklar
 
-- **Fotoğraflar:** İlk açılışta 25 örnek tarifin fotoğrafı Wikimedia Commons'tan `wwwroot/images/tarif` klasörüne iner. Yazar ve lisans bilgisi `RecipePhotos.cs` dosyasında ve sitedeki Kaynaklar sayfasındadır. `Photos:Download=false` indirmeyi kapatır.
+- **Fotoğraflar:** İlk açılışta 65 örnek tarifin fotoğrafı Wikimedia Commons'tan `wwwroot/images/tarif` klasörüne iner. Yazar ve lisans bilgisi `RecipePhotos.cs` dosyasında ve sitedeki Kaynaklar sayfasındadır. `Photos:Download=false` indirmeyi kapatır.
 - **Hal fiyatları:** İzmir Büyükşehir Belediyesi açık veri servisi, CC BY 4.0.
-- **Market fiyatları:** TÜBİTAK'ın Market Fiyatı sitesine yalnızca bağlantı verilir. Kullanım koşulları verinin izinsiz kopyalanmasını yasaklar.
+- **Market fiyatları:** Yalnızca uygulama kullanıcılarının girdiği fiyatlar kullanılır, başka bir siteden veri alınmaz. Fiş fotoğrafı okunmak üzere Gemini'ye gönderilir ve saklanmaz.
 - **Besin değerleri:** USDA SR28. Kemik, kabuk ve çekirdek payı aynı veritabanındaki "refuse" alanından düşülür.
 
 ## Sınırlar

@@ -104,7 +104,19 @@ class RecipeScreen extends StatelessWidget {
                         width: 34,
                         child: Text('${i + 1}', style: text.titleLarge?.copyWith(color: Renk.bordo)),
                       ),
-                      Expanded(child: Text(s, style: text.bodyLarge)),
+                      Expanded(child: _Step(s)),
+                    ],
+                  ),
+                ),
+              if (d.tips.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: Renk.hardalAcik, borderRadius: BorderRadius.circular(18)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Püf noktaları', style: text.titleMedium),
+                      for (final t in d.tips) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t, style: text.bodyLarge)),
                     ],
                   ),
                 ),
@@ -189,4 +201,25 @@ class _Fact extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// "Soğanı kavur: Orta ateşte..." satırını kalın başlık ve açıklama olarak yazar.
+class _Step extends StatelessWidget {
+  const _Step(this.step);
+  final String step;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final at = step.indexOf(': ');
+    if (at < 3 || at > 45) return Text(step, style: text.bodyLarge);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(step.substring(0, at), style: text.titleMedium),
+        const SizedBox(height: 2),
+        Text(step.substring(at + 2), style: text.bodyLarge),
+      ],
+    );
+  }
 }
