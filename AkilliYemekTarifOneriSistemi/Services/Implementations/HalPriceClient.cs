@@ -57,6 +57,7 @@ Zencefil=ZENCEFİL
         private static readonly Dictionary<string, HashSet<string>> Map = Names.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Trim().Split('=')).ToDictionary(p => p[0], p => p[1].Split(',').Select(Key).ToHashSet());
 
+        private static readonly TimeSpan PageWait = TimeSpan.FromSeconds(4);
         private readonly HttpClient _http;
         private readonly IMemoryCache _cache;
         private readonly ILogger<HalPriceClient> _logger;
@@ -71,6 +72,14 @@ Zencefil=ZENCEFİL
         public async Task<HalBulletin> GetAsync()
         {
             if (_cache.TryGetValue("hal", out HalBulletin? hit)) return hit!;
+
+            // Yavaş bağlantıda sayfa bekletilmez. İstek arkada sürer, fiyatlar sonraki açılışta görünür.
+            var loading = _cache.GetOrCreate("hal-istek", e => { e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2); return new Lazy<Task<HalBulletin>>(LoadAsync); })!.Value;
+            return await Task.WhenAny(loading, Task.Delay(PageWait)) == loading ? await loading : HalBulletin.Empty;
+        }
+
+        private async Task<HalBulletin> LoadAsync()
+        {
             var result = HalBulletin.Empty;
             try
             {
@@ -86,7 +95,8 @@ Zencefil=ZENCEFİL
             {
                 _logger.LogWarning("Hal fiyatları alınamadı: {Message}", ex.Message);
             }
-            _cache.Set("hal", result, result.PerKg.Count > 0 ? TimeSpan.FromHours(6) : TimeSpan.FromMinutes(15));
+            _cache.Set("hal", result, result.PerKg.Count > 0 ? TimeSpan.FromHours(6) : TimeSpan.FromMinutes(2));
+            _cache.Remove("hal-istek");
             return result;
         }
 

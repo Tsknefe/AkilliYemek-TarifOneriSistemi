@@ -8,6 +8,31 @@ namespace AkilliYemekTarifOneriSistemi.Tests;
 
 public class PriceTests
 {
+    private sealed class SlowHal(TimeSpan delay) : HttpMessageHandler
+    {
+        public int Calls;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Calls);
+            await Task.Delay(delay, ct);
+            return new HttpResponseMessage { Content = new StringContent("""{"BultenTarihi":"2026-12-22T00:00:00","HalFiyatListesi":[{"OrtalamaUcret":30,"MalAdi":"PORTAKAL ","Birim":"KG"}]}""") };
+        }
+    }
+
+    [Fact]
+    public async Task Hal_servisi_yavassa_sayfa_beklemez_fiyat_sonra_gelir()
+    {
+        var handler = new SlowHal(TimeSpan.FromSeconds(5));
+        var cache = new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        HalPriceClient Client() => new(new HttpClient(handler) { BaseAddress = new Uri("http://hal.test/") }, cache,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<HalPriceClient>.Instance);
+
+        Assert.Empty((await Client().GetAsync()).PerKg);
+        Assert.Equal(30, (await Client().GetAsync()).PerKg["Portakal"]);
+        Assert.Equal(30, (await Client().GetAsync()).PerKg["Portakal"]);
+        Assert.Equal(1, handler.Calls);
+    }
+
     private static Offer Kilo(int id, string market, decimal price) => new(id, market, price, 1000, true, DateTime.UtcNow);
     private static Offer Pack(int id, string market, decimal price, double grams) => new(id, market, price, grams, false, DateTime.UtcNow);
 

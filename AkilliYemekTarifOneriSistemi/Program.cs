@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 var config = builder.Configuration;
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -87,7 +88,7 @@ builder.Services.AddHttpClient<IFoodDataClient, OpenFoodFactsClient>(http =>
 builder.Services.AddHttpClient<IHalPriceClient, HalPriceClient>(http =>
 {
     http.BaseAddress = new Uri(config["Prices:HalBaseUrl"] ?? "https://openapi.izmir.bel.tr/");
-    http.Timeout = TimeSpan.FromSeconds(4);
+    http.Timeout = TimeSpan.FromSeconds(60);
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
 });
 builder.Services.AddScoped<IPriceService, PriceService>();
@@ -95,7 +96,7 @@ builder.Services.AddScoped<IPriceService, PriceService>();
 builder.Services.AddHttpClient("commons", http =>
 {
     http.BaseAddress = new Uri(config["Photos:BaseUrl"] ?? "https://thumb.wikimedia.org/");
-    http.Timeout = TimeSpan.FromSeconds(30);
+    http.Timeout = TimeSpan.FromSeconds(90);
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Porsiyon/4.0 (+https://github.com/Tsknefe/AkilliYemek-TarifOneriSistemi)");
 });
 if (config.GetValue("Photos:Download", true)) builder.Services.AddHostedService<PhotoDownloader>();

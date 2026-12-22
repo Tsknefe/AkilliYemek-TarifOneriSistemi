@@ -33,7 +33,7 @@ namespace AkilliYemekTarifOneriSistemi.Services
                 _logger.LogInformation("{Count} tarif fotoğrafı Wikimedia Commons'tan indiriliyor.", waiting.Count);
 
                 var done = 0;
-                for (var round = 0; round < 4 && waiting.Count > 0; round++)
+                for (var round = 0; round < 10 && waiting.Count > 0; round++)
                 {
                     var failed = new List<RecipePhoto>();
                     foreach (var photo in waiting)
@@ -44,9 +44,10 @@ namespace AkilliYemekTarifOneriSistemi.Services
                         await Task.Delay(pause, stop);
                     }
                     waiting = failed;
-                    if (waiting.Count > 0 && round < 3) await Task.Delay(TimeSpan.FromSeconds(30), stop);
+                    if (waiting.Count > 0 && round < 9) await Task.Delay(TimeSpan.FromSeconds(30), stop);
                 }
-                _logger.LogInformation("{Done} fotoğraf indirildi, {Left} tanesi sonraki açılışta yeniden denenecek.", done, waiting.Count);
+                if (waiting.Count == 0) _logger.LogInformation("Bütün tarif fotoğrafları hazır.");
+                else _logger.LogInformation("{Done} fotoğraf indirildi, {Left} tanesi sonraki açılışta yeniden denenecek.", done, waiting.Count);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbUpdateException)
